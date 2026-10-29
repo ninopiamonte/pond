@@ -96,6 +96,44 @@ export async function mergeListKindsOntoExisting(
 }
 
 /** Takes the list label off saves a complete walk no longer found; the saves themselves stay in the library. */
+/** Drops a list kind from Saves that left it, and trashes those with no list left. */
+export async function trashMissingListSaves(
+  account: { id: string; source: Source },
+  kind: ListKind,
+  presentIds: ReadonlySet<string>,
+): Promise<number> {
+  const db = await getDb();
+  const rows = db
+    .select({
+      id: saves.id,
+      sourceId: saves.sourceId,
+      listKinds: saves.listKinds,
+    })
+    .from(saves)
+    .where(
+      and(
+        eq(saves.source, account.source),
+        or(eq(saves.accountId, account.id), isNull(saves.accountId)),
+        isNull(saves.deletedAt),
+      ),
+    )
+    .all();
+  let trashed = 0;
+  for (const row of rows) {
+    if (presentIds.has(row.sourceId) || !row.listKinds.includes(kind)) continue;
+    const listKinds = row.listKinds.filter((entry) => entry !== kind);
+    await persistSave(
+      row.id,
+      listKinds.length === 0
+        ? { listKinds, deletedAt: new Date() }
+        : { listKinds },
+      { actorReason: "sync:trash-unbookmarked", writeInfo: true },
+    );
+    if (listKinds.length === 0) trashed += 1;
+  }
+  return trashed;
+}
+
 export async function dropMissingListKind(
   account: { id: string; source: Source },
   kind: ListKind,

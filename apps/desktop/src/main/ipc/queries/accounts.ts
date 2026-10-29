@@ -248,6 +248,23 @@ export const accountsQueries = {
 
   "accounts.setImportScope": createSetImportScopeQuery(),
 
+  "accounts.reconcileBookmarks": query(
+    z.object({ accountId: StringParam }),
+    async (params) => {
+      const account = await getAccount(params.accountId);
+      if (!account || account.source !== "twitter")
+        return { scheduled: false, reason: "unsupported" as const };
+      if (isSyncing(params.accountId))
+        return { scheduled: false, reason: "running" as const };
+      void syncAccount(params.accountId, {
+        trigger: "manual",
+        forceFull: true,
+        trashUnbookmarked: true,
+      });
+      return { scheduled: true };
+    },
+  ),
+
   "accounts.disconnect": query(
     z.object({ accountId: StringParam }),
     async (params) => {

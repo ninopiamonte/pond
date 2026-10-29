@@ -549,6 +549,22 @@ function fetchRows(target: SourceMenuTarget): SourceActionRow[] {
     ],
   });
   if (target.type !== "account") return rows;
+  if (target.source === "twitter") {
+    rows.push({
+      id: "reconcile",
+      title: "Reconcile Bookmarks",
+      description:
+        "Walks every bookmark and moves saves you've unbookmarked to Trash.",
+      disabled: pending || !connected || tone === "run",
+      actions: [
+        {
+          label: "Reconcile",
+          name: "Reconcile Bookmarks",
+          onClick: () => void reconcileBookmarks(target.id),
+        },
+      ],
+    });
+  }
   rows.push(
     {
       id: "older",
@@ -593,6 +609,27 @@ function fetchRows(target: SourceMenuTarget): SourceActionRow[] {
     },
   );
   return rows;
+}
+
+async function reconcileBookmarks(accountId: string): Promise<void> {
+  const result = await window.pond
+    .query("accounts.reconcileBookmarks", { accountId })
+    .catch(() => null);
+  if (!result?.scheduled) {
+    notify({
+      id: "reconcile-bookmarks",
+      title:
+        result?.reason === "running"
+          ? "A fetch is already running"
+          : "Couldn't reconcile bookmarks",
+    });
+    return;
+  }
+  notify({
+    id: "reconcile-bookmarks",
+    title: "Reconciling bookmarks",
+    description: "Unbookmarked saves move to Trash when the walk finishes.",
+  });
 }
 
 function connectionRows(

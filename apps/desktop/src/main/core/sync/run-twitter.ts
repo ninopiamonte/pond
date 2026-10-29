@@ -5,7 +5,10 @@ import log from "electron-log/main.js";
 import { accountImportScope } from "../../../shared/import-scope";
 import { getDb } from "../../db";
 import { type EnqueueItem, enqueue } from "../pipeline/enqueue";
-import { mergeListKindsOntoExisting } from "../pipeline/list-kinds";
+import {
+  mergeListKindsOntoExisting,
+  trashMissingListSaves,
+} from "../pipeline/list-kinds";
 import { createQueueGeneration } from "../pipeline/queue-generations";
 import { addCollectionEntry } from "../refresh/harvest/collection-entries";
 import type {
@@ -40,6 +43,7 @@ export async function syncTwitter(
   ev: SyncRunEvent,
   maxItems?: number,
   forceFull = false,
+  trashUnbookmarked = false,
 ): Promise<void> {
   const source: Source = "twitter";
   const accountId = account.id;
@@ -168,6 +172,22 @@ export async function syncTwitter(
         mergeEntryListKinds,
       )
     : stampListKind(harvest.entries, "saved");
+
+  if (trashUnbookmarked && harvest.reachedEnd) {
+    const trashed = await trashMissingListSaves(
+      account,
+      "saved",
+      new Set(
+        entries
+          .filter((entry) => entry.listKinds.includes("saved"))
+          .map((entry) => entry.tweetId),
+      ),
+    );
+    if (trashed > 0)
+      log.info(
+        `[pond sync:twitter] moved ${trashed} unbookmarked saves to Trash`,
+      );
+  }
 
   const collectionPass = plan.fileEveryCollection
     ? await walkEveryCollection("Folders", {

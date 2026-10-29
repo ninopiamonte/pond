@@ -40,6 +40,8 @@ interface SyncOptions {
   trigger?: "manual" | "cron";
   maxItems?: number;
   forceFull?: boolean;
+  /** Reconcile only: move Saves that left the bookmarks list to Trash. */
+  trashUnbookmarked?: boolean;
   /** Set by the cron, which then runs only sources whose schedule is due. */
   globalDue?: boolean;
 }
@@ -256,6 +258,7 @@ export async function syncAccount(
         ev,
         opts.maxItems,
         opts.forceFull,
+        opts.trashUnbookmarked,
       );
     } else if (source === "threads") {
       await syncThreads(

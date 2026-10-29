@@ -24,6 +24,8 @@ export interface AccountQueryInputs {
     start?: boolean;
   };
   "accounts.disconnect": { accountId: string };
+  /** Walk every bookmark and move Saves that left the list to Trash. */
+  "accounts.reconcileBookmarks": { accountId: string };
   "accounts.blueskySession": { accountId: string };
   "accounts.blueskySignIn": { accountId: string };
   "accounts.blueskySignOut": { accountId: string };
@@ -59,6 +61,10 @@ export interface AccountQueryResults {
   }>;
   "accounts.setImportScope": OkResult;
   "accounts.disconnect": OkResult;
+  "accounts.reconcileBookmarks": {
+    scheduled: boolean;
+    reason?: "running" | "unsupported";
+  };
   /** Whether Pond's bsky.app page is signed in as this Account, which Bookmarks need and likes don't. */
   "accounts.blueskySession": OkResult<{
     signedIn: boolean;
