@@ -84,7 +84,7 @@ function toRow(save: Save): QueueRow | null {
 export function humanizeError(error: string | null): string {
   if (!error) return "Couldn't finish this save";
   const media = error.match(
-    /^fetch-blobs: (\d+)\/(\d+) media permanently unavailable$/i,
+    /^fetch-blobs:\s*(\d+)\/(\d+) media permanently unavailable\.?$/i,
   );
   if (media) {
     return `${media[1]} of ${media[2]} media files couldn't be downloaded`;
