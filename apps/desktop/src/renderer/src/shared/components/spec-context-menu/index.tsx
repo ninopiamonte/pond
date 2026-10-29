@@ -233,6 +233,14 @@ export function SpecMenu({
 }: SpecMenuProps) {
   const { query, onValueChange, reset } = useMenuFilterQuery();
   const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    /** Base UI keeps the menu open while the window is away; close it so it cannot return on focus. */
+    const close = () => setOpen(false);
+    window.addEventListener("blur", close);
+    return () => window.removeEventListener("blur", close);
+  }, [open]);
   const items = mounted ? filterMenuItems(buildItems(), query) : [];
   const popupStyle: PopupStyle = minWidth
     ? { "--ds-popup-width": minWidth, "--ds-popup-min-width": minWidth }
@@ -241,7 +249,9 @@ export function SpecMenu({
   return (
     <SearchFilter search={search} query={query} onValueChange={onValueChange}>
       <Menu.Root
+        open={open}
         onOpenChange={(next) => {
+          setOpen(next);
           if (!next) return;
           reset();
           setMounted(true);
