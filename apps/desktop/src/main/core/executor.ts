@@ -24,6 +24,7 @@ import {
   removeSave,
   setSaveDeleted,
   writeSaveFiles,
+  writeSaveInfo,
 } from "../lib/library";
 import { isSamePath } from "../lib/path-identity";
 import { withRawSlim } from "../lib/raw-slim";
@@ -311,9 +312,18 @@ async function applyToDisk(tx: Transaction): Promise<void> {
         if (tx.titleLock) setUserTitleLock(tx.id, tx.titleLock.after);
         return;
       }
-      throw new Error(
-        `Save metadata could not be read for ${tx.id}. Restore its metadata before editing.`,
+      /**
+       * The item file is missing or unreadable, but the DB row is authoritative for
+       * every field an edit writes. Rebuild the file instead of refusing the edit.
+       */
+      log.warn(
+        "[pond executor] healing missing item metadata from the DB",
+        tx.id,
       );
+      /** SAFETY: `current` is a full row from the DB; the patch only narrows its columns. */
+      await writeSaveInfo({ ...current, ...tx.patch } as Save);
+      if (tx.titleLock) setUserTitleLock(tx.id, tx.titleLock.after);
+      return;
     }
     case "delete":
     case "purge":
