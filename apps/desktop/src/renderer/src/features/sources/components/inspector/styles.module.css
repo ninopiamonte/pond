@@ -56,3 +56,20 @@
   line-height: 1.4;
   color: var(--ds-red-11);
 }
+
+.syncLock {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.syncLock[disabled] {
+  opacity: 0.55;
+}
+
+.syncLockNotice {
+  margin: 0 0 8px;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-yellow-11);
+}

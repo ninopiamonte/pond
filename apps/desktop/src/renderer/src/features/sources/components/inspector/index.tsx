@@ -453,18 +453,34 @@ function AccountData({
       content: (
         <>
           <ImportScopeStatus />
-          {lists ? (
-            <Settings.Section>
-              <Settings.SectionTitle>Lists</Settings.SectionTitle>
-              <ImportScopeLists accountId={account.id} />
-            </Settings.Section>
+          {account.syncing ? (
+            <p
+              id="import-sync-lock"
+              className={styles.syncLockNotice}
+              role="status"
+            >
+              Syncing now. Import filters can change when this run finishes,
+              because a change restarts the walk from the beginning.
+            </p>
           ) : null}
-          {filters ? (
-            <Settings.Section>
-              <Settings.SectionTitle>Posts</Settings.SectionTitle>
-              <ImportScopeFilters accountId={account.id} />
-            </Settings.Section>
-          ) : null}
+          <fieldset
+            className={styles.syncLock}
+            disabled={account.syncing}
+            aria-describedby={account.syncing ? "import-sync-lock" : undefined}
+          >
+            {lists ? (
+              <Settings.Section>
+                <Settings.SectionTitle>Lists</Settings.SectionTitle>
+                <ImportScopeLists accountId={account.id} />
+              </Settings.Section>
+            ) : null}
+            {filters ? (
+              <Settings.Section>
+                <Settings.SectionTitle>Posts</Settings.SectionTitle>
+                <ImportScopeFilters accountId={account.id} />
+              </Settings.Section>
+            ) : null}
+          </fieldset>
         </>
       ),
     });
