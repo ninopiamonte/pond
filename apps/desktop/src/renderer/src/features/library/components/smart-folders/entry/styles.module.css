@@ -40,7 +40,7 @@
 .item {
   flex: 1;
   min-width: 0;
-  padding-right: 0;
+  padding-right: 6px;
   transition: padding-right var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
@@ -48,7 +48,7 @@
 .row:hover .item,
 .row:focus-within .item,
 .row:has([data-popup-open]) .item {
-  padding-right: 26px;
+  padding-right: 24px;
 }
 
 .editor {
@@ -141,6 +141,7 @@
 /* Matches the built-in sidebar counts, which inherit the row's 13px label size. */
 .count {
   margin-inline-start: auto;
+  margin-inline-end: 4px;
   font-size: var(--ds-text-md);
   font-weight: var(--ds-weight-lg);
   font-variant-numeric: tabular-nums;
