@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 interface TreeEntry {
   id: string;
@@ -190,9 +190,14 @@ export function useOrganizationTree(
       }
     }
   }
+  const clear = useCallback(() => {
+    setSelected([]);
+    setCursor(null);
+  }, []);
   return {
     root,
     selected,
+    clear,
     select,
     rowProps(
       id: string,

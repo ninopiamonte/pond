@@ -101,6 +101,11 @@ export function SmartFoldersSection({
       onSelect();
     }
   });
+  /** Leaving the library clears the tree selection, so a row cannot keep its active tint on another page. */
+  const clearSelection = organization.clear;
+  useEffect(() => {
+    if (!active) clearSelection();
+  }, [active, clearSelection]);
   const quickAccessIds = views
     .filter((view) => presentations[view.id]?.quickAccess)
     .toSorted(
