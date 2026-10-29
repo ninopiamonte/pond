@@ -2,3 +2,30 @@
   width: 100%;
   min-width: 0;
 }
+
+/* The app hides scrollbars globally; the downloads table is long enough to need one. */
+.grid [data-viewport] {
+  scrollbar-color: var(--ds-gray-6) transparent;
+  scrollbar-width: thin;
+}
+
+.grid [data-viewport]::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+.grid [data-viewport]::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.grid [data-viewport]::-webkit-scrollbar-thumb {
+  background: var(--ds-gray-6);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+.grid [data-viewport]::-webkit-scrollbar-thumb:hover {
+  background: var(--ds-gray-8);
+}

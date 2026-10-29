@@ -13,6 +13,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import type { z } from "zod";
 import {
@@ -57,6 +58,7 @@ import { TransferJobsPanel } from "../transfers";
 import { DownloadOptionsMenu } from "./options";
 import { DownloadSelectionBar } from "./selection-bar";
 import styles from "./styles.module.css";
+import { DownloadQueueSummary } from "./summary";
 import { DownloadsView } from "./view";
 
 const initialHistoryCursor: HistoryCursor = null;
@@ -69,6 +71,7 @@ function DownloadsMatchesEmpty({ onReset }: { onReset: () => void }) {
 export function DownloadsPage() {
   const saves = useSaves();
   const qc = useQueryClient();
+  const navigate = useNavigate();
   useLiveDownloadHydration();
   const filters = useDownloadsFilters();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -151,6 +154,10 @@ export function DownloadsPage() {
       ),
   });
   const paused = pipeline.data?.paused === true;
+  const skippedByScope = useMemo(
+    () => live.filter((row) => row.skipReason === "since").length,
+    [live],
+  );
   const tableFiltersActive = downloadFiltersActive(filters);
   const filtering = filters.q.trim() !== "" || tableFiltersActive;
   const showCompleted = showsCompletedDownloads(filters);
@@ -286,6 +293,22 @@ export function DownloadsPage() {
         </p>
       ) : null}
       <TransferJobsPanel search={filters.q} />
+      <DownloadQueueSummary rows={live} />
+      {skippedByScope > 0 ? (
+        <p className={styles["scope-notice"]} role="status">
+          {skippedByScope.toLocaleString()}{" "}
+          {skippedByScope === 1 ? "save was" : "saves were"} skipped by this
+          account's import range, not by a failure.{" "}
+          <Button
+            type="button"
+            size="xs"
+            variant="text"
+            onClick={() => void navigate({ to: "/sources" })}
+          >
+            Change import range
+          </Button>
+        </p>
+      ) : null}
       <DownloadsView
         rows={rows}
         completed={visibleCompleted}

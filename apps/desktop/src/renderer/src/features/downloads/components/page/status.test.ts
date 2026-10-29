@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DownloadRow } from "@/features/downloads/lib/status-feed";
-import { downloadStatusLabel } from "./status";
+import { downloadStatusHelp, downloadStatusLabel } from "./status";
 
 function row(
   status: DownloadRow["status"],
@@ -50,5 +50,38 @@ describe("downloadStatusLabel", () => {
     expect(downloadStatusLabel(row("complete"), false)).toBe("Completed");
     expect(downloadStatusLabel(row("cancelled"), false)).toBe("Canceled");
     expect(downloadStatusLabel(row("skipped"), false)).toBe("Skipped");
+  });
+});
+
+describe("downloadStatusHelp", () => {
+  it("explains waiting as a queue, not a failure", () => {
+    expect(downloadStatusHelp(row("waiting"), false)).toMatch(/Queued/);
+    expect(downloadStatusHelp(row("waiting"), true)).toMatch(/paused/i);
+  });
+
+  it("names the source when it asks Pond to slow down", () => {
+    expect(
+      downloadStatusHelp(row("parked", { source: "twitter" }), false),
+    ).toMatch(/Twitter.*slow down/i);
+  });
+
+  it("explains why a save was skipped", () => {
+    expect(
+      downloadStatusHelp(row("skipped", { skipReason: "since" }), false),
+    ).toMatch(/import range/);
+    expect(
+      downloadStatusHelp(row("skipped", { skipReason: "media" }), false),
+    ).toMatch(/media type/);
+    expect(
+      downloadStatusHelp(row("skipped", { skipReason: "list" }), false),
+    ).toMatch(/list/);
+    expect(downloadStatusHelp(row("skipped"), false)).toMatch(/import range/);
+  });
+
+  it("keeps failures and completions short", () => {
+    expect(downloadStatusHelp(row("failed"), false)).toMatch(/Retry/);
+    expect(downloadStatusHelp(row("complete"), false)).toBe(
+      "Saved to your Library.",
+    );
   });
 });

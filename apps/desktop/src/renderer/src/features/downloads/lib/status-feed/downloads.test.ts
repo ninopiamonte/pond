@@ -180,6 +180,28 @@ describe("projectLiveDownloads", () => {
     expect(rows[0]?.status).toBe("skipped");
     expect(statusBucket("skipped")).toBe("skipped");
   });
+
+  it("carries the import-filter reason so Downloads can explain a skip", () => {
+    const rows = projectLiveDownloads([
+      save({
+        id: "skip-since",
+        status: "skipped",
+        title: "Older bookmark",
+        rawJson: {
+          capture: {
+            id: "skip-since",
+            source: "twitter",
+            url: "https://x.com/i/web/status/skip-since",
+            media: [],
+          },
+          extractorId: "twitter-tweet",
+          extractedAt: "2026-10-29T00:00:00.000Z",
+          importFilter: "since",
+        },
+      }),
+    ]);
+    expect(rows[0]?.skipReason).toBe("since");
+  });
 });
 
 describe("matchesDownloadFilters", () => {

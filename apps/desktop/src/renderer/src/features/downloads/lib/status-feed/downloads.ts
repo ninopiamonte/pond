@@ -66,6 +66,8 @@ export interface DownloadRow {
   ts: number;
   durationMs: number | null;
   nextRunAt?: number | null;
+  /** Why an import filter skipped this save; only present on skipped rows. */
+  skipReason?: "list" | "media" | "since";
   live: boolean;
   interactive?: boolean;
 }
@@ -218,6 +220,7 @@ export function projectLiveDownloads(saves: readonly Save[]): DownloadRow[] {
       durationMs: null,
       nextRunAt:
         tasks.find((task) => task.status !== "done")?.nextRunAt ?? null,
+      skipReason: status === "skipped" ? save.rawJson?.importFilter : undefined,
       live: true,
       interactive: tasks.some((t) => t.interactive),
     });

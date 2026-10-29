@@ -14,6 +14,7 @@ import { downloadBrandSource } from "../brand";
 import { DownloadContextMenu } from "../context-menu";
 import {
   type DownloadTableStatus,
+  downloadStatusHelp,
   downloadStatusLabel,
   downloadTableStatus,
   isDownloadProcessing,
@@ -135,9 +136,8 @@ function StatusCell({ row }: { row: DownloadViewRow }) {
       <span className={styles["status-label"]}>{label}</span>
     </span>
   );
-  if (!reason) return content;
   return (
-    <Tooltip label={reason} side="top">
+    <Tooltip label={reason ?? downloadStatusHelp(row, row.paused)} side="top">
       {content}
     </Tooltip>
   );

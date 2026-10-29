@@ -20,3 +20,15 @@
   font-size: var(--ds-text-md);
   color: var(--ds-orange-11);
 }
+
+.scope-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: baseline;
+  padding: 8px 24px;
+  margin: 0;
+  font-size: var(--ds-text-md);
+  color: var(--ds-gray-11);
+  border-bottom: var(--ds-border-width) solid var(--ds-gray-4);
+}

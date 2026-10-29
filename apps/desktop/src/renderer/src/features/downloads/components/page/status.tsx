@@ -56,6 +56,38 @@ export function downloadTableStatus(
   return "progress";
 }
 
+const SKIPPED_HELP = {
+  since:
+    "Skipped because it's older than this account's import range (Posted Since). Change the range in Sources to bring it in.",
+  media:
+    "Skipped because its media type is outside this account's import range. Adjust it in Sources.",
+  list: "Skipped because it comes from a list this account doesn't import. Adjust it in Sources.",
+} satisfies Record<NonNullable<DownloadRow["skipReason"]>, string>;
+
+const SKIPPED_DEFAULT_HELP =
+  "Skipped by this account's import range, not by a failure. Adjust the range in Sources to import it.";
+
+/** Plain-language explanation for a row's status, shown beside the label for people new to syncing. */
+export function downloadStatusHelp(row: DownloadRow, paused: boolean): string {
+  if (row.status === "complete") return "Saved to your Library.";
+  if (row.status === "skipped")
+    return row.skipReason ? SKIPPED_HELP[row.skipReason] : SKIPPED_DEFAULT_HELP;
+  if (row.status === "cancelled") return "You stopped this download.";
+  if (row.status === "failed" || row.status === "dead")
+    return "Pond couldn't finish this download. Retry it from the row menu.";
+  if (row.status === "blocked")
+    return "Pond paused this download. It will continue on its own.";
+  if (row.status === "parked")
+    return `${sourceLabel(row.source)} asked Pond to slow down, so this waits its turn. It continues automatically.`;
+  if (row.status === "retrying")
+    return "Pond hit a temporary problem and will try again automatically.";
+  if (isDownloadStopped(row, paused))
+    return "Downloads are paused. Resume the queue to continue.";
+  if (row.status === "running")
+    return "Downloading now. Pond works through a few at a time.";
+  return "Queued. Pond downloads a few at a time and paces each source so it doesn't get rate-limited.";
+}
+
 export function downloadStatusLabel(row: DownloadRow, paused: boolean): string {
   if (isDownloadStopped(row, paused)) return "Paused";
   if (row.status === "waiting") return "Waiting";
