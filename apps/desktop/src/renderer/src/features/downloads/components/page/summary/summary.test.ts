@@ -53,6 +53,6 @@ describe("failureReasons", () => {
   });
 
   it("falls back when no reason was recorded", () => {
-    expect(failureReasons([row("failed")])).toEqual(["No reason was recorded"]);
+    expect(failureReasons([row("failed")])).toEqual(["No reason recorded"]);
   });
 });

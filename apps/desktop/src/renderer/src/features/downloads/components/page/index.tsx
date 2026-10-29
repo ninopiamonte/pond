@@ -323,22 +323,24 @@ export function DownloadsPage() {
         </p>
       ) : null}
       <TransferJobsPanel search={filters.q} />
-      <DownloadQueueSummary rows={live} />
-      {skippedByScope > 0 ? (
-        <p className={styles["scope-notice"]} role="status">
-          {skippedByScope.toLocaleString()}{" "}
-          {skippedByScope === 1 ? "save was" : "saves were"} skipped by this
-          account's import range, not by a failure.{" "}
-          <Button
-            type="button"
-            size="xs"
-            variant="text"
-            onClick={() => void navigate({ to: "/sources" })}
-          >
-            Change import range
-          </Button>
-        </p>
-      ) : null}
+      <div className={styles["queue-status"]}>
+        <DownloadQueueSummary rows={live} />
+        {skippedByScope > 0 ? (
+          <p className={styles["scope-notice"]} role="status">
+            {skippedByScope.toLocaleString()}{" "}
+            {skippedByScope === 1 ? "save was" : "saves were"} skipped by this
+            account's import range, not by a failure.{" "}
+            <Button
+              type="button"
+              size="xs"
+              variant="text"
+              onClick={() => void navigate({ to: "/sources" })}
+            >
+              Change import range
+            </Button>
+          </p>
+        ) : null}
+      </div>
       <DownloadsView
         rows={rows}
         completed={visibleCompleted}

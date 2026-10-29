@@ -51,15 +51,23 @@ export function failureReasons(rows: readonly DownloadRow[]): string[] {
   const counts = new Map<string, number>();
   for (const row of rows) {
     if (row.status !== "failed" && row.status !== "dead") continue;
-    const reason = row.error?.trim() || "No reason was recorded";
+    const reason = row.error?.trim() || "No reason recorded";
     counts.set(reason, (counts.get(reason) ?? 0) + 1);
   }
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 2)
-    .map(([reason, count]) =>
-      count === 1 ? reason : `${count}× ${reason.toLowerCase()}`,
-    );
+    .map(([reason, count]) => {
+      if (count === 1) return reason;
+      const lower = lowerFirst(reason);
+      return lower.startsWith("no reason")
+        ? `${count} with ${lower}`
+        : `${count}× ${lower}`;
+    });
+}
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 export function DownloadQueueSummary({

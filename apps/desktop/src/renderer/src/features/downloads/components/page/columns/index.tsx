@@ -177,8 +177,12 @@ function ProgressRing({ value }: { value: number }) {
 }
 
 function ProgressCell({ row }: { row: DownloadViewRow }) {
+  const skipped = row.status === "skipped" || row.status === "cancelled";
   const running = row.status === "running";
-  const now = useDownloadClock(running && row.activity?.state === "running");
+  const now = useDownloadClock(
+    !skipped && running && row.activity?.state === "running",
+  );
+  if (skipped) return <MetricCell value={EMPTY_METRIC} />;
   const measured = measuredActivity(row, now);
   const rawProgress =
     measured?.progress ??
