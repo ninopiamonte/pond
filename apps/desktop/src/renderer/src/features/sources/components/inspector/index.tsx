@@ -41,7 +41,6 @@ import {
   type AccountRow,
   useAccounts,
 } from "@/features/sources/hooks/use-accounts";
-import { useSourceOverview } from "@/features/sources/hooks/use-source-activity";
 import {
   useWatchedFolder,
   watchedFolderName,
