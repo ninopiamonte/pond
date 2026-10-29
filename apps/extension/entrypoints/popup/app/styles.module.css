@@ -33,6 +33,10 @@
   color: var(--ds-gray-11);
 }
 
+.notice[data-warning] {
+  color: var(--ds-yellow-11);
+}
+
 .center {
   display: flex;
   align-items: center;

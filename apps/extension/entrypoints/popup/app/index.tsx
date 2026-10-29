@@ -50,6 +50,7 @@ import {
   type ToolResult,
 } from "@/utils/messaging";
 import type { NativeUnreachable } from "@/utils/native";
+import type { AppConnection } from "@/utils/probe";
 import { useLibrary } from "@/utils/use-library";
 import { useActiveTab, useShortcuts } from "../hooks";
 import { ShortcutsPanel } from "./shortcuts";
@@ -212,6 +213,42 @@ function Shell({
   );
 }
 
+/** Warns before a save fails: an extension and an app from different builds can disagree. */
+function VersionNotice({ connection }: { connection: AppConnection }) {
+  if (!connection.outdated && !connection.appOutdated) return null;
+  if (connection.outdated) {
+    return (
+      <p className={styles.notice} role="status" data-warning>
+        Pond {connection.app} is newer than this extension (
+        {connection.extension}). Update the extension so saving and syncing keep
+        working.{" "}
+        <Button
+          type="button"
+          size="xs"
+          variant="text"
+          onClick={() => void browser.tabs.create({ url: STORE_URL })}
+        >
+          Update extension
+        </Button>
+      </p>
+    );
+  }
+  return (
+    <p className={styles.notice} role="status" data-warning>
+      This extension ({connection.extension}) is newer than Pond{" "}
+      {connection.app}. Update Pond to keep them in step.{" "}
+      <Button
+        type="button"
+        size="xs"
+        variant="text"
+        onClick={() => void sendMessage("openPond", undefined)}
+      >
+        Open Pond
+      </Button>
+    </p>
+  );
+}
+
 async function openPondSettings() {
   if (await sendMessage("openPond", "settings/extension")) window.close();
 }
@@ -343,6 +380,7 @@ function Commands({ result, refresh, returned, onShortcuts }: CommandsProps) {
 
   return (
     <Shell returned={returned}>
+      <VersionNotice connection={result.connection} />
       {tabId === undefined ? (
         <p className={styles.notice} role="status">
           Pond can't capture this page. Open a regular web page to save it.
