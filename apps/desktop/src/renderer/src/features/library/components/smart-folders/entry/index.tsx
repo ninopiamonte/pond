@@ -131,28 +131,34 @@ export function SmartFolderEntry({
       })),
     ],
   };
-  const items = (): MenuItemSpec[] =>
-    selectedCount > 1 && organization.selected.includes(view.id)
-      ? selectionItems(organization.selected, views)
-      : [
-          ...entryItems({
-            view,
-            views,
-            active,
-            onSelect: select,
-            openEditor,
-            onRename: () => onStartRenaming(view.id),
-            onStartRenaming,
-            onCreated: () => {
-              setOpen(true);
-              onSelect();
-            },
-            presentation,
-            quickAccessIds,
-          }),
-          { type: "separator" },
-          badgeMenu,
-        ];
+  const items = (): MenuItemSpec[] => {
+    if (selectedCount > 1 && organization.selected.includes(view.id)) {
+      return selectionItems(organization.selected, views);
+    }
+    const base = entryItems({
+      view,
+      views,
+      active,
+      onSelect: select,
+      openEditor,
+      onRename: () => onStartRenaming(view.id),
+      onStartRenaming,
+      onCreated: () => {
+        setOpen(true);
+        onSelect();
+      },
+      presentation,
+      quickAccessIds,
+    });
+    const saveFilters = base.findIndex(
+      (item) =>
+        "label" in item &&
+        (item.label === "Save Filters" || item.label === "Update Saved View"),
+    );
+    const next = [...base];
+    next.splice(saveFilters + 1, 0, badgeMenu);
+    return next;
+  };
 
   return (
     <Sidebar.CollapsibleGroup

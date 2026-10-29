@@ -40,7 +40,15 @@
 .item {
   flex: 1;
   min-width: 0;
-  padding-right: 24px;
+  padding-right: 0;
+  transition: padding-right var(--ds-duration-fast) var(--ds-easing-standard);
+}
+
+/* The count sits at the row edge until the menu appears, then makes room for it. */
+.row:hover .item,
+.row:focus-within .item,
+.row:has([data-popup-open]) .item {
+  padding-right: 26px;
 }
 
 .editor {
