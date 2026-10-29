@@ -6,6 +6,7 @@
 }
 
 .popup {
+  width: max-content;
   max-width: 320px;
   padding: 0;
   font-size: var(--ds-text-xs);

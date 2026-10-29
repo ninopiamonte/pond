@@ -208,10 +208,7 @@ export function DownloadsPage() {
       actions={
         <>
           <DownloadOptionsMenu />
-          <Tooltip
-            label="Reload downloads and drop rows the library no longer has."
-            side="bottom"
-          >
+          <Tooltip label="Reload downloads" side="bottom">
             <Button
               icon
               size="sm"
