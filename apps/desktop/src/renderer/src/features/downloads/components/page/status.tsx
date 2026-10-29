@@ -78,14 +78,14 @@ export function downloadStatusHelp(row: DownloadRow, paused: boolean): string {
   if (row.status === "blocked")
     return "Pond paused this download. It will continue on its own.";
   if (row.status === "parked")
-    return `${sourceLabel(row.source)} asked Pond to slow down, so this waits its turn. It continues automatically.`;
+    return `${sourceLabel(row.source)} asked Pond to slow down. This continues automatically when the limit resets.`;
   if (row.status === "retrying")
     return "Pond hit a temporary problem and will try again automatically.";
   if (isDownloadStopped(row, paused))
     return "Downloads are paused. Resume the queue to continue.";
   if (row.status === "running")
     return "Downloading now. Pond works through a few at a time.";
-  return "Queued. Pond downloads a few at a time and paces each source so it doesn't get rate-limited.";
+  return "Waiting for a free slot. Pond downloads a few at a time and paces each source, so this starts as soon as an earlier download finishes.";
 }
 
 export function downloadStatusLabel(row: DownloadRow, paused: boolean): string {

@@ -128,18 +128,19 @@ function StatusCell({ row }: { row: DownloadViewRow }) {
   const status = downloadTableStatus(row, row.paused);
   const label = downloadStatusLabel(row, row.paused);
   const reason = status === "failed" ? row.error?.trim() : undefined;
-  const content = (
+  return (
     <span className={styles.status}>
       <span className={styles.mark} data-status={status}>
         <StatusGlyph status={status} />
       </span>
       <span className={styles["status-label"]}>{label}</span>
+      <Tooltip.Info
+        label={reason ?? downloadStatusHelp(row, row.paused)}
+        side="top"
+        aria-label={`About ${label}`}
+        className={styles["status-info"]}
+      />
     </span>
-  );
-  return (
-    <Tooltip label={reason ?? downloadStatusHelp(row, row.paused)} side="top">
-      {content}
-    </Tooltip>
   );
 }
 

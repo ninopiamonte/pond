@@ -55,7 +55,7 @@ describe("downloadStatusLabel", () => {
 
 describe("downloadStatusHelp", () => {
   it("explains waiting as a queue, not a failure", () => {
-    expect(downloadStatusHelp(row("waiting"), false)).toMatch(/Queued/);
+    expect(downloadStatusHelp(row("waiting"), false)).toMatch(/free slot/);
     expect(downloadStatusHelp(row("waiting"), true)).toMatch(/paused/i);
   });
 

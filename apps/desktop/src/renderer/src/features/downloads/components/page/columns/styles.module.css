@@ -130,3 +130,18 @@
 :global([data-reduce-motion="true"]) .progress-ring-value {
   transition: none;
 }
+
+.status-info {
+  margin-inline-start: 2px;
+  opacity: 0;
+  transition: opacity var(--ds-duration-snap) var(--ds-easing-standard);
+}
+
+.status:hover .status-info,
+.status-info:focus-visible {
+  opacity: 0.7;
+}
+
+.status-info:hover {
+  opacity: 1;
+}

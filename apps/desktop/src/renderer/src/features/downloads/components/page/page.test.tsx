@@ -627,9 +627,7 @@ it("explains why a download failed from its status", async () => {
   const failedRow = host
     .querySelector('[title="Instagram reel"]')
     ?.closest('[role="row"]');
-  const status = failedRow?.querySelector(
-    '[data-status="failed"]',
-  )?.parentElement;
+  const status = failedRow?.querySelector('[aria-label="About Failed"]');
   expect(failedRow?.textContent).toContain("Failed");
   expect(document.body.textContent).not.toContain(
     "Connect Instagram with the Pond extension",
