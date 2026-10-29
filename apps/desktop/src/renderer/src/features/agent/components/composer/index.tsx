@@ -65,11 +65,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
           placeholder={
             <div className={styles.placeholder}>{props.placeholder}</div>
           }
-          onKeyDown={(event) => {
-            /** Stopping propagation here also hides Enter from Lexical, so the composer never sends. */
-            if (event.key === "Enter") return;
-            stopAppHotkeysFromEditable(event);
-          }}
+          onKeyDown={stopAppHotkeysFromEditable}
         />
       </div>
       <ComposerDraft {...props} />

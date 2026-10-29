@@ -4,6 +4,8 @@ import { appHotkeyBlockedByEditable } from "@/shared/lib/editable-target";
 export function EditableHotkeyGuard() {
   useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      /** Editors own Enter themselves (send, newline); blocking it here means Lexical never sees it. */
+      if (event.key === "Enter") return;
       if (!appHotkeyBlockedByEditable(event)) return;
       event.stopImmediatePropagation();
     };
