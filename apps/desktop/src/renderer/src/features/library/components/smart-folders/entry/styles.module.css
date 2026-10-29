@@ -129,3 +129,12 @@
 :global([data-reduce-motion]) .disclosure svg {
   transition: none;
 }
+
+/* Matches the built-in sidebar counts, which inherit the row's 13px label size. */
+.count {
+  margin-inline-start: auto;
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-lg);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-gray-10);
+}

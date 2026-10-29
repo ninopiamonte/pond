@@ -279,7 +279,9 @@ export function SmartFolderEntry({
               </Sidebar.Icon>
               <Sidebar.ItemLabel>{view.name}</Sidebar.ItemLabel>
               {!isGroup && badge === "count" && count !== null ? (
-                <Sidebar.Count>{count.toLocaleString()}</Sidebar.Count>
+                <Sidebar.Count className={styles.count}>
+                  {count.toLocaleString()}
+                </Sidebar.Count>
               ) : null}
             </Sidebar.Item>
           )}
