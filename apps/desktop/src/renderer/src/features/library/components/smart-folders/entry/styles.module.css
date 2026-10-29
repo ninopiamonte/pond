@@ -48,7 +48,7 @@
 .row:hover .item,
 .row:focus-within .item,
 .row:has([data-popup-open]) .item {
-  padding-right: 24px;
+  padding-right: 20px;
 }
 
 .editor {
