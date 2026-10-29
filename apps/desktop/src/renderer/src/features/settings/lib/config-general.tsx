@@ -1,5 +1,7 @@
+import { UPDATES_ENABLED } from "@shared/build-flags";
 import {
   CheckNowRow,
+  UpdatesOffRow,
   WhatsNewRow,
 } from "@/features/settings/components/sections/general";
 import { NotificationPreferences } from "@/features/settings/components/sections/general/feedback";
@@ -10,7 +12,6 @@ import {
   defineCustomSection,
   group,
 } from "@/features/settings/lib/engine-types";
-
 import { SHORTCUT_PLATFORM } from "@/shared/lib/shortcuts";
 import { notify } from "@/shared/lib/toast";
 
@@ -268,28 +269,37 @@ export const generalSection = defineCustomSection({
     }),
     group.prefs("updates", {
       title: "Updates",
-      items: [
-        {
-          control: "switch",
-          key: "autoInstall",
-          title: "Automatic Updates",
-          description: "Download in the background. Apply on next launch.",
-          apply: () => runApply("updates.applyPrefs"),
-        },
-        {
-          control: "custom",
-          key: "check-now",
-          title: "Check for Updates",
-          render: () => <CheckNowRow />,
-        },
-        {
-          control: "custom",
-          key: "whats-new",
-          title: "What's New",
-          keywords: ["changelog", "release notes", "version"],
-          render: () => <WhatsNewRow />,
-        },
-      ],
+      items: UPDATES_ENABLED
+        ? [
+            {
+              control: "switch",
+              key: "autoInstall",
+              title: "Automatic Updates",
+              description: "Download in the background. Apply on next launch.",
+              apply: () => runApply("updates.applyPrefs"),
+            },
+            {
+              control: "custom",
+              key: "check-now",
+              title: "Check for Updates",
+              render: () => <CheckNowRow />,
+            },
+          ]
+        : [
+            {
+              control: "custom",
+              key: "updates-off",
+              title: "Updates",
+              render: () => <UpdatesOffRow />,
+            },
+            {
+              control: "custom",
+              key: "whats-new",
+              title: "What's New",
+              keywords: ["changelog", "release notes", "version"],
+              render: () => <WhatsNewRow />,
+            },
+          ],
     }),
   ],
 });

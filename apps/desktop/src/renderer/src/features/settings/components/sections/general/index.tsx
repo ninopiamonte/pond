@@ -1,4 +1,5 @@
 import { Button, Settings } from "@pond/ui";
+import { UPDATES_ENABLED } from "@shared/build-flags";
 import { useState } from "react";
 import { z } from "zod";
 import { loadAppInfo } from "@/shared/lib/app-info";
@@ -10,6 +11,20 @@ const UpdateCheckSchema = z.object({
   reason: z.string().optional(),
   error: z.string().optional(),
 });
+
+/** Explains why this build never updates itself; see `shared/build-flags.ts`. */
+export function UpdatesOffRow() {
+  return (
+    <Settings.ItemDetails>
+      <Settings.ItemTitle>Updates</Settings.ItemTitle>
+      <Settings.ItemDescription>
+        {UPDATES_ENABLED
+          ? "Updates are on."
+          : "Turned off in this build. It's a personal fork installed over the official Pond and unsigned, so an official update would replace it and remove the local fixes. Install a newer fork build by hand."}
+      </Settings.ItemDescription>
+    </Settings.ItemDetails>
+  );
+}
 
 export function CheckNowRow() {
   const [busy, setBusy] = useState(false);
@@ -28,7 +43,9 @@ export function CheckNowRow() {
         setMessage(
           result.reason === "dev_build"
             ? "Updates are only available in packaged builds."
-            : (result.error ?? "Could not check for updates."),
+            : result.reason === "disabled"
+              ? "Updates are turned off in this build."
+              : (result.error ?? "Could not check for updates."),
         );
         return;
       }

@@ -325,9 +325,9 @@ export interface SystemQueryResults {
   "updates.currentNotice": UpdateNotice | null;
   "updates.checkNow":
     | OkResult<{ version?: string }>
-    | ReasonFailure<"dev_build">;
-  "updates.download": OkResult | ReasonFailure<"dev_build">;
-  "updates.install": OkResult | ReasonFailure<"dev_build">;
+    | ReasonFailure<"dev_build" | "disabled">;
+  "updates.download": OkResult | ReasonFailure<"dev_build" | "disabled">;
+  "updates.install": OkResult | ReasonFailure<"dev_build" | "disabled">;
   "quickCapture.applyPrefs": OkResult;
   "window.applyPrefs": OkResult;
   "system.applyPrefs": OkResult<{ restartRequired?: boolean }>;

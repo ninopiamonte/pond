@@ -1,5 +1,6 @@
 import { app } from "electron";
 import log from "electron-log/main.js";
+import { UPDATES_ENABLED } from "../shared/build-flags";
 import { IPC } from "../shared/constants";
 import type { OkResult, ReasonFailure } from "../shared/query-contracts-shared";
 import type { UpdateNotice } from "../shared/update-notice";
@@ -56,6 +57,7 @@ async function loadUpdater(): Promise<UpdaterPort> {
 
 const updater = createUpdaterCoordinator({
   isPackaged: () => app.isPackaged,
+  updatesEnabled: () => UPDATES_ENABLED,
   loadUpdater,
   loadPreferences: async () => {
     const { autoInstall } = (await getPrefs()).updates;
@@ -94,19 +96,19 @@ export function currentUpdateNotice(): UpdateNotice | null {
 }
 
 export function downloadAvailableUpdate(): Promise<
-  OkResult | ReasonFailure<"dev_build">
+  OkResult | ReasonFailure<"dev_build" | "disabled">
 > {
   return updater.download();
 }
 
 export function installDownloadedUpdate(): Promise<
-  OkResult | ReasonFailure<"dev_build">
+  OkResult | ReasonFailure<"dev_build" | "disabled">
 > {
   return updater.install();
 }
 
 export function checkForUpdatesNow(): Promise<
-  OkResult<{ version?: string }> | ReasonFailure<"dev_build">
+  OkResult<{ version?: string }> | ReasonFailure<"dev_build" | "disabled">
 > {
   return updater.checkNow();
 }

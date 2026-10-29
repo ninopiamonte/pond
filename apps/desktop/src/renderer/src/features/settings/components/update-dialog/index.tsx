@@ -135,7 +135,9 @@ export async function runUpdateAction(
       result.error ??
       (result.reason === "dev_build"
         ? "Updates aren't available in development builds."
-        : FALLBACK_ERRORS[name])
+        : result.reason === "disabled"
+          ? "Updates are turned off in this build. Install a newer fork build by hand."
+          : FALLBACK_ERRORS[name])
     );
   } catch (error) {
     return error instanceof Error ? error.message : FALLBACK_ERRORS[name];

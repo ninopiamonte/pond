@@ -25,6 +25,8 @@ export interface UpdaterPort {
 
 export interface UpdaterDependencies {
   isPackaged(): boolean;
+  /** Off in local fork builds; see `shared/build-flags.ts` for why. */
+  updatesEnabled(): boolean;
   loadUpdater(): Promise<UpdaterPort>;
   loadPreferences(): Promise<UpdatePreferences>;
   publish(notice: UpdateNotice): void;
@@ -46,17 +48,34 @@ export function createUpdaterCoordinator(dependencies: UpdaterDependencies) {
     dependencies.publish(notice);
   }
 
+  function available(): boolean {
+    return dependencies.isPackaged() && dependencies.updatesEnabled();
+  }
+
+  function unavailable(): ReasonFailure<"dev_build" | "disabled"> | null {
+    if (!dependencies.isPackaged()) return { ok: false, reason: "dev_build" };
+    if (!dependencies.updatesEnabled())
+      return { ok: false, reason: "disabled" };
+    return null;
+  }
+
   async function applyPrefsTo(updater: UpdaterPort): Promise<void> {
     const { autoInstall } = await dependencies.loadPreferences();
     updater.setAutoDownload(autoInstall);
   }
 
   async function applyPrefs(): Promise<void> {
-    if (!dependencies.isPackaged()) return;
+    if (!available()) return;
     await applyPrefsTo(await dependencies.loadUpdater());
   }
 
   async function start(): Promise<void> {
+    if (!dependencies.updatesEnabled()) {
+      dependencies.info(
+        "[pond updater] skipped (updates disabled in this build)",
+      );
+      return;
+    }
     const updater = await dependencies.loadUpdater();
     updater.setAutoInstallOnQuit(true);
     try {
@@ -106,8 +125,11 @@ export function createUpdaterCoordinator(dependencies: UpdaterDependencies) {
     return latestNotice;
   }
 
-  async function download(): Promise<OkResult | ReasonFailure<"dev_build">> {
-    if (!dependencies.isPackaged()) return { ok: false, reason: "dev_build" };
+  async function download(): Promise<
+    OkResult | ReasonFailure<"dev_build" | "disabled">
+  > {
+    const blocked = unavailable();
+    if (blocked) return blocked;
     try {
       const updater = await dependencies.loadUpdater();
       await updater.download();
@@ -123,8 +145,11 @@ export function createUpdaterCoordinator(dependencies: UpdaterDependencies) {
     }
   }
 
-  async function install(): Promise<OkResult | ReasonFailure<"dev_build">> {
-    if (!dependencies.isPackaged()) return { ok: false, reason: "dev_build" };
+  async function install(): Promise<
+    OkResult | ReasonFailure<"dev_build" | "disabled">
+  > {
+    const blocked = unavailable();
+    if (blocked) return blocked;
     try {
       const updater = await dependencies.loadUpdater();
       updater.install();
@@ -141,9 +166,10 @@ export function createUpdaterCoordinator(dependencies: UpdaterDependencies) {
   }
 
   async function checkNow(): Promise<
-    OkResult<{ version?: string }> | ReasonFailure<"dev_build">
+    OkResult<{ version?: string }> | ReasonFailure<"dev_build" | "disabled">
   > {
-    if (!dependencies.isPackaged()) return { ok: false, reason: "dev_build" };
+    const blocked = unavailable();
+    if (blocked) return blocked;
     try {
       const updater = await dependencies.loadUpdater();
       const result = await updater.check();

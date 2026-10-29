@@ -39,6 +39,7 @@ function setup() {
   };
   const dependencies: UpdaterDependencies = {
     isPackaged: () => true,
+    updatesEnabled: () => true,
     loadUpdater: async () => updater,
     loadPreferences: async () => ({ autoInstall: false }),
     publish: vi.fn(),
@@ -150,6 +151,25 @@ describe("updater coordinator", () => {
     await expect(coordinator.install()).resolves.toEqual({
       ok: false,
       reason: "dev_build",
+    });
+  });
+
+  it("reports updates as disabled in a local fork build", async () => {
+    const { dependencies } = setup();
+    dependencies.updatesEnabled = () => false;
+    const coordinator = createUpdaterCoordinator(dependencies);
+
+    await expect(coordinator.checkNow()).resolves.toEqual({
+      ok: false,
+      reason: "disabled",
+    });
+    await expect(coordinator.download()).resolves.toEqual({
+      ok: false,
+      reason: "disabled",
+    });
+    await expect(coordinator.install()).resolves.toEqual({
+      ok: false,
+      reason: "disabled",
     });
   });
 });
