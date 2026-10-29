@@ -100,8 +100,8 @@ export async function mergeListKindsOntoExisting(
 export async function reconcileListMembership(
   account: { id: string; source: Source },
   presence: ReadonlyArray<{ kind: ListKind; presentIds: ReadonlySet<string> }>,
-  opts: { trash: boolean },
-): Promise<{ dropped: number; trashed: number }> {
+  opts: { behavior: "tag" | "trash"; tag: string },
+): Promise<{ dropped: number; trashed: number; tagged: number }> {
   const db = await getDb();
   const rows = db
     .select({
@@ -120,6 +120,7 @@ export async function reconcileListMembership(
     .all();
   let dropped = 0;
   let trashed = 0;
+  const toTag: string[] = [];
   for (const row of rows) {
     let listKinds = row.listKinds;
     for (const { kind, presentIds } of presence) {
@@ -128,15 +129,21 @@ export async function reconcileListMembership(
       dropped += 1;
     }
     if (listKinds.length === row.listKinds.length) continue;
-    const deleteIt = opts.trash && listKinds.length === 0;
+    const unlisted = listKinds.length === 0;
+    const deleteIt = unlisted && opts.behavior === "trash";
     await persistSave(
       row.id,
       deleteIt ? { listKinds, deletedAt: new Date() } : { listKinds },
       { actorReason: "sync:reconcile-lists", writeInfo: true },
     );
     if (deleteIt) trashed += 1;
+    else if (unlisted && opts.behavior === "tag") toTag.push(row.id);
   }
-  return { dropped, trashed };
+  if (toTag.length > 0) {
+    const { addTagsToSaves } = await import("../tags");
+    await addTagsToSaves(toTag, [opts.tag], "sync:reconcile-lists");
+  }
+  return { dropped, trashed, tagged: toTag.length };
 }
 
 export async function dropMissingListKind(

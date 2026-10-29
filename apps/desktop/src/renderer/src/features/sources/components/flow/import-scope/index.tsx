@@ -465,42 +465,54 @@ function SinceRows({ source }: { source: Source }) {
   );
 }
 
-/** Guides a completed reconcile: keep saves that left every list, or move them to Trash. */
-export function TrashUnlistedRow({
+/** What Check for Removed Items does with a save that left every imported list. */
+export function RemovedBehaviorRow({
   accountId,
-  enabled,
+  behavior,
 }: {
   accountId: string;
-  enabled: boolean;
+  behavior: "tag" | "trash";
 }) {
-  const [checked, setChecked] = useState(enabled);
+  const [value, setValue] = useState(behavior);
   const [saving, setSaving] = useState(false);
-  useEffect(() => setChecked(enabled), [enabled]);
-  const toggle = (next: boolean) => {
-    setChecked(next);
+  useEffect(() => setValue(behavior), [behavior]);
+  const change = (next: "tag" | "trash" | null) => {
+    if (next !== "tag" && next !== "trash") return;
+    setValue(next);
     setSaving(true);
     void window.pond
-      .query("accounts.setTrashUnlisted", { accountId, enabled: next })
+      .query("accounts.setRemovedBehavior", { accountId, behavior: next })
       .then(() => refetchAccounts())
-      .catch(() => setChecked(!next))
+      .catch(() => setValue(behavior))
       .finally(() => setSaving(false));
   };
   return (
     <Settings.Item disabled={saving}>
       <Settings.ItemDetails>
-        <Settings.ItemTitle>Move Removed Saves to Trash</Settings.ItemTitle>
+        <Settings.ItemTitle>When I Remove Something</Settings.ItemTitle>
         <Settings.ItemDescription className={styles["wrap-description"]}>
-          When reconciling finds a save no longer bookmarked or liked, move it
-          to Trash instead of keeping it.
+          Applies when Check for Removed Items finds a save that is no longer
+          bookmarked or liked.
         </Settings.ItemDescription>
       </Settings.ItemDetails>
       <Settings.ItemControl>
-        <Switch.Root
-          aria-label="Move Removed Saves to Trash"
-          checked={checked}
+        <Select.Root
+          value={value}
+          onValueChange={change}
           disabled={saving}
-          onCheckedChange={toggle}
-        />
+          items={[
+            { value: "tag", label: "Tag it and keep it" },
+            { value: "trash", label: "Move it to Trash" },
+          ]}
+        >
+          <Select.Trigger
+            size="sm"
+            aria-label="When I Remove Something"
+            className={styles.control}
+          >
+            <Select.Value />
+          </Select.Trigger>
+        </Select.Root>
       </Settings.ItemControl>
     </Settings.Item>
   );

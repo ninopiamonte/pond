@@ -188,14 +188,15 @@ export async function syncTwitter(
           ]
         : []),
     ];
-    const { dropped, trashed } = await reconcileListMembership(
+    const behavior = account.sync.removedBehavior ?? "tag";
+    const { dropped, trashed, tagged } = await reconcileListMembership(
       account,
       presence,
-      { trash: account.sync.trashUnlisted === true },
+      { behavior, tag: `removed-on-${source}` },
     );
-    if (dropped > 0 || trashed > 0) {
+    if (dropped > 0 || trashed > 0 || tagged > 0) {
       log.info(
-        `[pond sync:twitter] reconciled lists: ${dropped} memberships dropped, ${trashed} moved to Trash`,
+        `[pond sync:twitter] reconciled lists: ${dropped} memberships dropped, ${trashed} moved to Trash, ${tagged} tagged`,
       );
     }
   }

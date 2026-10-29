@@ -22,7 +22,7 @@ import {
   ImportScopeFilters,
   ImportScopeLists,
   ImportScopeStatus,
-  TrashUnlistedRow,
+  RemovedBehaviorRow,
   useImportScopeDraft,
 } from "@/features/sources/components/flow/import-scope";
 import { SourceActivity } from "@/features/sources/components/inspector/activity";
@@ -488,9 +488,9 @@ function AccountData({
               <Settings.Section>
                 <Settings.SectionTitle>Cleanup</Settings.SectionTitle>
                 <Settings.List>
-                  <TrashUnlistedRow
+                  <RemovedBehaviorRow
                     accountId={account.id}
-                    enabled={account.sync.trashUnlisted === true}
+                    behavior={account.sync.removedBehavior ?? "tag"}
                   />
                 </Settings.List>
               </Settings.Section>

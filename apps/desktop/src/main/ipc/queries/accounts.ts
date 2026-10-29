@@ -265,13 +265,16 @@ export const accountsQueries = {
     },
   ),
 
-  "accounts.setTrashUnlisted": query(
-    z.object({ accountId: StringParam, enabled: z.boolean() }),
+  "accounts.setRemovedBehavior": query(
+    z.object({
+      accountId: StringParam,
+      behavior: z.enum(["tag", "trash"]),
+    }),
     async (params) => {
       const account = await getAccount(params.accountId);
       if (!account) return ACCOUNT_NOT_FOUND;
       await patchAccountSync(params.accountId, {
-        trashUnlisted: params.enabled,
+        removedBehavior: params.behavior,
       });
       return { ok: true as const };
     },

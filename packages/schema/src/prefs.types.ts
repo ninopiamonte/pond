@@ -123,8 +123,8 @@ export interface SourceSyncPrefs {
   importScope?: ImportScope;
   /** True on a newly connected Account until you confirm what to import. Sync waits while it is set. */
   importPending?: boolean;
-  /** When a reconcile finds a Save on no imported list, move it to Trash instead of keeping it. */
-  trashUnlisted?: boolean;
+  /** What to do with a Save that left every imported list: tag it and keep it, or move it to Trash. */
+  removedBehavior?: "tag" | "trash";
   /** Pond Folder id per collection id, so renaming a Folder doesn't make sync create another. */
   collectionFolders?: Record<string, string>;
   /** Last time every collection was read to its end, which is the only way to find old saves moved into one. */

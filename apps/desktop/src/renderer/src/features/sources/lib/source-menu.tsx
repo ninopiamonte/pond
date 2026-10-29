@@ -547,14 +547,14 @@ function fetchRows(target: SourceMenuTarget): SourceActionRow[] {
   if (target.source === "twitter") {
     rows.push({
       id: "reconcile",
-      title: "Reconcile Bookmarks",
+      title: "Check for Removed Items",
       description:
-        "Walks every Bookmark and Like, then applies your Removed setting to saves that fell off both.",
+        "Looks through your bookmarks and likes, then applies your Cleanup choice to anything no longer on either list.",
       disabled: pending || !connected || tone === "run",
       actions: [
         {
-          label: "Reconcile",
-          name: "Reconcile Bookmarks",
+          label: "Check",
+          name: "Check for Removed Items",
           onClick: () => void reconcileBookmarks(target.id),
         },
       ],

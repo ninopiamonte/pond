@@ -6,7 +6,7 @@ export const queryOperationAccess = {
   "accounts.blueskySignOut": "hidden",
   "accounts.disconnect": "review",
   "accounts.reconcileBookmarks": "review",
-  "accounts.setTrashUnlisted": "review",
+  "accounts.setRemovedBehavior": "review",
   "accounts.importOptions": "read",
   "accounts.list": "read",
   "accounts.setHandle": "review",
