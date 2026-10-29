@@ -483,7 +483,7 @@ function AccountData({
             ) : null}
             {account.source === "twitter" ? (
               <Settings.Section>
-                <Settings.SectionTitle>Removed</Settings.SectionTitle>
+                <Settings.SectionTitle>Cleanup</Settings.SectionTitle>
                 <Settings.List>
                   <TrashUnlistedRow
                     accountId={account.id}
