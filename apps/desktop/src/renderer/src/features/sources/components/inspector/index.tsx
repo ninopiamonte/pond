@@ -895,25 +895,28 @@ function GeneralPage({
       cancelled = true;
     };
   }, [id, libraryRevision]);
-  const profileRows = [
-    ...(id
-      ? [
-          {
-            id: "library",
-            title: "In Library",
-            value: libraryCount === null ? "—" : formatNumber(libraryCount),
-            actions: [
-              {
-                label: "Show",
-                name: "Show Library Saves",
-                onClick: () => viewAccountItems(id),
-              },
-            ],
-          },
-        ]
-      : []),
-    ...(actions?.profile ?? []),
-  ];
+  const profileRows = [...(actions?.profile ?? [])];
+  if (id) {
+    const libraryRow = {
+      id: "library",
+      title: "In Library",
+      value: libraryCount === null ? "—" : formatNumber(libraryCount),
+      actions: [
+        {
+          label: "Show",
+          name: "Show Library Saves",
+          onClick: () => viewAccountItems(id),
+        },
+      ],
+    };
+    /** After the identity rows, before In Range. */
+    const rangeIndex = profileRows.findIndex((row) => row.id === "range");
+    profileRows.splice(
+      rangeIndex < 0 ? profileRows.length : rangeIndex,
+      0,
+      libraryRow,
+    );
+  }
   return (
     <>
       {picture || onNicknameSave ? (
