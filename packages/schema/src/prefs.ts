@@ -136,6 +136,8 @@ const sidebar = z.object({
     .transform((order) =>
       normalizeSidebarDestinationOrder(order.filter(isSidebarDestination)),
     ),
+  /** Per-Smart Folder badge overrides; no key follows the global badge style. */
+  savedViewBadges: z.record(z.string(), SidebarBadgeStyleSchema).catch({}),
   doubleClickBehavior: z.enum(["open", "expand-collapse"]).catch("open"),
   sections: z
     .object({

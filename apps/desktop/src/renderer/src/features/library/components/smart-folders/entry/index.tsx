@@ -1,23 +1,36 @@
-import { IconChevronRight, IconDotsFill } from "@pond/icons";
+import { IconBadgeCheck, IconChevronRight, IconDotsFill } from "@pond/icons";
 import type { SavedView } from "@pond/schema/db";
 import { Button, cssVars, Menu, type MenuItemSpec, Sidebar } from "@pond/ui";
-import { useId, useState } from "react";
+import { useSelector } from "@tanstack/react-store";
+import { useEffect, useId, useState } from "react";
+import { z } from "zod";
 import {
+  combineQueries,
   groupMoveChoices,
+  inheritedQueryFor,
   selectedViewRoots,
 } from "@/features/library/lib/smart-folders";
 import { savedViews } from "@/features/library/state/saved-views";
+import { savesStore } from "@/features/saves/pool";
 import { InlineNameEditor } from "@/shared/components/inline-name-editor";
 import {
   SpecContextMenu,
   SpecMenu,
 } from "@/shared/components/spec-context-menu";
 import { FolderIcon, folderColorCss } from "@/shared/lib/folder-icons";
+import { usePrefs } from "@/shared/state/prefs";
 import type { useOrganizationTree } from "../../../hooks/use-organization-tree";
 import { ENTRY_TYPES, entryItems, runAction } from "../menu-items";
 import { selectionItems } from "../selection-items";
 import type { OpenEditor, SavedViewPresentation } from "../types";
 import styles from "./styles.module.css";
+
+const CountSchema = z.object({ count: z.number() });
+
+const BADGE_STYLES = [
+  ["count", "Count"],
+  ["none", "None"],
+] as const;
 
 interface EntryProps {
   organization: ReturnType<typeof useOrganizationTree>;
@@ -57,6 +70,37 @@ export function SmartFolderEntry({
   const renaming = editingViewId === view.id;
   const children = childrenByParent.get(view.id) ?? [];
   const { label, icon: Icon } = ENTRY_TYPES[view.kind];
+  const [sidebar, patchSidebar] = usePrefs("sidebar");
+  const libraryRevision = useSelector(savesStore, (state) => state.revision);
+  const badge = sidebar.savedViewBadges[view.id] ?? sidebar.badgeStyle;
+  const [count, setCount] = useState<number | null>(null);
+  const setBadge = (style: "default" | "count" | "none") => {
+    const savedViewBadges = { ...sidebar.savedViewBadges };
+    if (style === "default") delete savedViewBadges[view.id];
+    else savedViewBadges[view.id] = style;
+    void patchSidebar({ savedViewBadges });
+  };
+  useEffect(() => {
+    /** Recount when the library changes, even though the count comes from IPC. */
+    void libraryRevision;
+    if (isGroup || badge !== "count") {
+      setCount(null);
+      return;
+    }
+    let cancelled = false;
+    const query = combineQueries([inheritedQueryFor(view, views), view.query]);
+    void window.pond
+      .query("saves.queryCount", { query })
+      .then((raw) => {
+        if (cancelled) return;
+        const parsed = CountSchema.safeParse(raw);
+        setCount(parsed.success ? parsed.data.count : null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [badge, isGroup, libraryRevision, view, views]);
   const presentation = presentations[view.id] ?? {};
   const color = folderColorCss(presentation.color);
   const select = () => {
@@ -66,24 +110,49 @@ export function SmartFolderEntry({
   const selectedCount = views.filter((entry) =>
     organization.selected.includes(entry.id),
   ).length;
+  const badgeMenu: MenuItemSpec = {
+    type: "submenu",
+    label: "Badge",
+    icon: <IconBadgeCheck />,
+    items: [
+      {
+        type: "checkbox",
+        indicator: "check",
+        label: "Use Default",
+        checked: sidebar.savedViewBadges[view.id] === undefined,
+        onCheckedChange: () => setBadge("default"),
+      },
+      ...BADGE_STYLES.map(([style, styleLabel]) => ({
+        type: "checkbox" as const,
+        indicator: "check" as const,
+        label: styleLabel,
+        checked: sidebar.savedViewBadges[view.id] === style,
+        onCheckedChange: () => setBadge(style),
+      })),
+    ],
+  };
   const items = (): MenuItemSpec[] =>
     selectedCount > 1 && organization.selected.includes(view.id)
       ? selectionItems(organization.selected, views)
-      : entryItems({
-          view,
-          views,
-          active,
-          onSelect: select,
-          openEditor,
-          onRename: () => onStartRenaming(view.id),
-          onStartRenaming,
-          onCreated: () => {
-            setOpen(true);
-            onSelect();
-          },
-          presentation,
-          quickAccessIds,
-        });
+      : [
+          ...entryItems({
+            view,
+            views,
+            active,
+            onSelect: select,
+            openEditor,
+            onRename: () => onStartRenaming(view.id),
+            onStartRenaming,
+            onCreated: () => {
+              setOpen(true);
+              onSelect();
+            },
+            presentation,
+            quickAccessIds,
+          }),
+          { type: "separator" },
+          badgeMenu,
+        ];
 
   return (
     <Sidebar.CollapsibleGroup
@@ -209,6 +278,9 @@ export function SmartFolderEntry({
                 </span>
               </Sidebar.Icon>
               <Sidebar.ItemLabel>{view.name}</Sidebar.ItemLabel>
+              {!isGroup && badge === "count" && count !== null ? (
+                <Sidebar.Count>{count.toLocaleString()}</Sidebar.Count>
+              ) : null}
             </Sidebar.Item>
           )}
           {renaming ? null : (
