@@ -1,4 +1,4 @@
-import { IMPORT_MEDIA_KINDS } from "@pond/schema/db";
+import { IMPORT_MEDIA_KINDS, IMPORT_SINCE_PRESETS } from "@pond/schema/db";
 import { LIST_KINDS } from "@pond/schema/list-kinds";
 import { sourceLabel } from "@pond/schema/sources";
 import { z } from "zod";
@@ -78,6 +78,7 @@ const ImportScopeParam = z.strictObject({
     .max(IMPORT_MEDIA_KINDS.length)
     .optional(),
   since: z.string().trim().max(10).optional(),
+  sincePreset: z.enum(IMPORT_SINCE_PRESETS).optional(),
   addToFolders: z.boolean().optional(),
 });
 

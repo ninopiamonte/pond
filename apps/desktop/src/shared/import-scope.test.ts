@@ -8,6 +8,7 @@ import {
   importsListKind,
   listFilterReason,
   normalizeImportScope,
+  scopeSince,
   sinceStart,
   sourcesSkippingLikes,
 } from "./import-scope";
@@ -301,5 +302,29 @@ describe("collectionFiling", () => {
     expect(collectionFiling("pinterest", undefined)).toBe("off");
     expect(collectionFiling("pinterest", { addToFolders: true })).toBe("every");
     expect(collectionFiling("youtube", { addToFolders: true })).toBe("off");
+  });
+});
+
+describe("scopeSince", () => {
+  it("recomputes a rolling preset instead of freezing its saved date", () => {
+    const now = new Date(2026, 9, 29);
+    expect(scopeSince({ since: "2026-07-01", sincePreset: "month" }, now)).toBe(
+      "2026-09-29",
+    );
+  });
+
+  it("keeps a custom date", () => {
+    expect(scopeSince({ since: "2026-05-04" }, new Date(2026, 9, 29))).toBe(
+      "2026-05-04",
+    );
+  });
+
+  it("treats From Today as the current day", () => {
+    expect(
+      scopeSince(
+        { since: "2026-01-01", sincePreset: "today" },
+        new Date(2026, 9, 29),
+      ),
+    ).toBe("2026-10-29");
   });
 });

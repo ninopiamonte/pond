@@ -81,6 +81,15 @@ export interface ImportCollection {
 export const IMPORT_MEDIA_KINDS = ["image", "video", "text"] as const;
 export type ImportMediaKind = (typeof IMPORT_MEDIA_KINDS)[number];
 
+export const IMPORT_SINCE_PRESETS = [
+  "today",
+  "month",
+  "quarter",
+  "half",
+  "year",
+] as const;
+export type ImportSincePreset = (typeof IMPORT_SINCE_PRESETS)[number];
+
 /** What an Account sync imports. An omitted part imports everything it covers. */
 export interface ImportScope {
   listKinds?: ListKind[];
@@ -89,6 +98,8 @@ export interface ImportScope {
   mediaKinds?: ImportMediaKind[];
   /** Local calendar day (`YYYY-MM-DD`); posts published before it are skipped. */
   since?: string;
+  /** Rolling window picked in the UI; when set, the date is recomputed at filter time so it stays relative. */
+  sincePreset?: ImportSincePreset;
   /** Picked collections file under their Source unless this is false; with none picked, true files every collection. */
   addToFolders?: boolean;
 }

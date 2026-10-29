@@ -167,6 +167,7 @@ function scopeKey(scope: ImportScope | undefined): string {
     sorted(scope.collections?.map((collection) => collection.id)),
     sorted(scope.mediaKinds),
     scope.since ?? "*",
+    scope.sincePreset ?? "*",
     String(scope.addToFolders ?? "default"),
   ].join("|");
 }

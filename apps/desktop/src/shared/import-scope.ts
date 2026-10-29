@@ -2,6 +2,7 @@ import type {
   ImportCollection,
   ImportMediaKind,
   ImportScope,
+  ImportSincePreset,
   ListKind,
   MediaType,
   Source,
@@ -205,6 +206,9 @@ export function normalizeImportScope(
     }
     next.since = scope.since;
   }
+  if (options.since && scope.sincePreset) {
+    next.sincePreset = scope.sincePreset;
+  }
 
   return { ok: true, scope: next };
 }
@@ -301,10 +305,11 @@ export function savedSinceStart(
   source: Source,
   scope: ImportScope | undefined,
 ): Date | null {
-  if (importScopeOptions(source).sinceDate !== "saved" || !scope?.since) {
+  if (importScopeOptions(source).sinceDate !== "saved" || !scope) {
     return null;
   }
-  return sinceStart(scope.since);
+  const day = scopeSince(scope);
+  return day ? sinceStart(day) : null;
 }
 
 /** Why the scope skips a captured save, or null to keep it. A missing publish date keeps the save. */
@@ -327,9 +332,43 @@ export function importFilterReason(
           : null;
     if (kind && !scope.mediaKinds.includes(kind)) return "media";
   }
-  const start = scope?.since ? sinceStart(scope.since) : null;
+  const day = scopeSince(scope);
+  const start = day ? sinceStart(day) : null;
   if (start && save.publishedAt && save.publishedAt < start) return "since";
   return null;
+}
+
+const PRESET_MONTHS = {
+  month: 1,
+  quarter: 3,
+  half: 6,
+  year: 12,
+} satisfies Record<Exclude<ImportSincePreset, "today">, number>;
+
+/**
+ * The day a scope actually starts from. A rolling preset wins over the `since` date it last
+ * computed, so "Past Month" keeps meaning the last month instead of freezing at the day it was picked.
+ */
+export function scopeSince(
+  scope: ImportScope | undefined,
+  now: Date = new Date(),
+): string | null {
+  if (!scope) return null;
+  const preset = scope.sincePreset;
+  if (!preset) return scope.since ?? null;
+  if (preset === "today") return localDay(now);
+  const start = new Date(
+    now.getFullYear(),
+    now.getMonth() - PRESET_MONTHS[preset],
+    now.getDate(),
+  );
+  return localDay(start);
+}
+
+function localDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 /** Local midnight that starts the `since` day, or null when it isn't a real calendar day. */

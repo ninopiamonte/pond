@@ -93,7 +93,7 @@ function createImportScopeFlow() {
         addToFolders: scope?.addToFolders,
         mediaKinds: scope?.mediaKinds ?? [],
         since: scope?.since ?? "",
-        sincePreset: scope?.since ? "custom" : "any",
+        sincePreset: scope?.sincePreset ?? (scope?.since ? "custom" : "any"),
         saved,
       }));
     },
@@ -173,6 +173,7 @@ export function draftImportScope(
     | "addToFolders"
     | "mediaKinds"
     | "since"
+    | "sincePreset"
   >,
 ): ImportScope | null {
   if (!state.source) return null;
@@ -189,6 +190,13 @@ export function draftImportScope(
     scope.mediaKinds = [...state.mediaKinds];
   }
   if (options.since && state.since) scope.since = state.since;
+  if (
+    options.since &&
+    state.sincePreset !== "any" &&
+    state.sincePreset !== "custom"
+  ) {
+    scope.sincePreset = state.sincePreset;
+  }
   const normalized = normalizeImportScope(state.source, scope);
   return normalized.ok ? normalized.scope : null;
 }
