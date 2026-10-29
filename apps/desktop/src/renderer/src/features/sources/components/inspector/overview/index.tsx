@@ -83,7 +83,7 @@ export function SourceOverview({
 
       <dl className={styles.stats}>
         <Stat
-          label="Saves"
+          label="In Library"
           value={overview.data ? formatNumber(overview.data.saves) : "—"}
         />
         <Stat

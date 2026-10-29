@@ -486,16 +486,11 @@ function profileRows(target: SourceMenuTarget): SourceActionRow[] {
       ],
     },
     {
-      id: "saved",
-      title: "Saved Items",
+      id: "range",
+      title: "In Range",
+      description: "Items inside this account's import range.",
       value: formatNumber(target.knownCount),
-      actions: [
-        {
-          label: "Show",
-          name: "Show Saved Items",
-          onClick: () => viewAccountItems(target.id),
-        },
-      ],
+      actions: [],
     },
   );
   return rows;

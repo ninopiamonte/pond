@@ -119,8 +119,8 @@ export const sourcesColumns: TableColumn<SourceTableRow>[] = [
   },
   {
     id: "items",
-    header: "Items",
-    sortLabel: "Items",
+    header: "In Range",
+    sortLabel: "In Range",
     accessor: (row) => row.items,
     width: "minmax(72px, 80px)",
     reorderable: true,

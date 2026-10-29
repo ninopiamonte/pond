@@ -12,8 +12,11 @@ import type { IncomingSaveRule, Source } from "@pond/schema/db";
 import { Button, Input, Settings, Sidebar } from "@pond/ui";
 import type { SourceTargetInput } from "@shared/account-contracts";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSelector } from "@tanstack/react-store";
 import Fuse from "fuse.js";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { viewAccountItems } from "@/features/library";
+import { savesStore } from "@/features/saves/state/pool";
 import { HeroAvatar } from "@/features/sources/components/flow/detail/hero-avatar";
 import {
   ImportScopeFilters,
@@ -38,6 +41,7 @@ import {
   type AccountRow,
   useAccounts,
 } from "@/features/sources/hooks/use-accounts";
+import { useSourceOverview } from "@/features/sources/hooks/use-source-activity";
 import {
   useWatchedFolder,
   watchedFolderName,
@@ -504,6 +508,7 @@ function AccountData({
   );
   return children(
     sourceDetailModel({
+      id: account.id,
       handle: account.handle ? `@${account.handle}` : null,
       source: account.source,
       avatarUrl: account.avatarUrl,
@@ -561,6 +566,7 @@ function WatchData({
       : `@${watch.handle}`;
   return children(
     sourceDetailModel({
+      id: watch.id,
       handle,
       source: watch.source,
       avatarUrl: watch.avatarUrl,
@@ -643,6 +649,8 @@ async function saveWatchNickname(
 }
 
 export interface SourceDetailsProps {
+  /** Account, Watch, or folder id, so General can read its library count. */
+  id?: string;
   title?: string;
   description?: string;
   handle?: string | null;
@@ -661,6 +669,7 @@ export interface SourceDetailsProps {
 }
 
 export function sourceDetailModel({
+  id,
   title,
   handle,
   description,
@@ -685,11 +694,13 @@ export function sourceDetailModel({
         ? ["Profile Picture", "Image and Video Downloads"]
         : []),
       ...(onNicknameSave ? ["Nickname"] : []),
+      ...(id ? ["In Library"] : []),
       ...(actions?.profile ?? []).map((row) => row.title),
       ...properties.map((property) => property.label),
     ],
     content: (
       <GeneralPage
+        id={id}
         handle={handle}
         source={source}
         avatarUrl={avatarUrl}
@@ -849,7 +860,12 @@ function activityPage(id: string, source: Source): SourceDetailPageDef {
   };
 }
 
+function savesRevision(): number {
+  return useSelector(savesStore, (state) => state.revision);
+}
+
 function GeneralPage({
+  id,
   handle,
   source,
   avatarUrl,
@@ -859,12 +875,46 @@ function GeneralPage({
   onNicknameSave,
 }: Pick<
   SourceDetailsProps,
-  "handle" | "source" | "avatarUrl" | "actions" | "onNicknameSave"
+  "id" | "handle" | "source" | "avatarUrl" | "actions" | "onNicknameSave"
 > & {
   nickname: string;
   properties: SourceInspectorProperty[];
 }) {
   const picture = source !== "local" && source !== "web";
+  const libraryRevision = savesRevision();
+  const [libraryCount, setLibraryCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    void window.pond
+      .query("sources.overview", { id })
+      .then((overview) => {
+        if (!cancelled) setLibraryCount(overview.saves);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id, libraryRevision]);
+  const profileRows = [
+    ...(id
+      ? [
+          {
+            id: "library",
+            title: "In Library",
+            value: libraryCount === null ? "—" : formatNumber(libraryCount),
+            actions: [
+              {
+                label: "Show",
+                name: "Show Library Saves",
+                onClick: () => viewAccountItems(id),
+              },
+            ],
+          },
+        ]
+      : []),
+    ...(actions?.profile ?? []),
+  ];
   return (
     <>
       {picture || onNicknameSave ? (
@@ -893,10 +943,10 @@ function GeneralPage({
           ) : null}
         </Settings.List>
       ) : null}
-      {actions && actions.profile.length > 0 ? (
+      {actions && profileRows.length > 0 ? (
         <Settings.Section>
           <Settings.SectionTitle>{actions.kind}</Settings.SectionTitle>
-          <ActionRows rows={actions.profile} />
+          <ActionRows rows={profileRows} />
         </Settings.Section>
       ) : null}
       {properties.length > 0 ? (
