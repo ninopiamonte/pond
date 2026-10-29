@@ -3,7 +3,7 @@ import {
   type SourceSyncPrefs,
   saves,
 } from "@pond/schema/db";
-import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { OkResult } from "../../../shared/query-contracts-shared";
 import { getAccount, patchAccountSync } from "../../core/sync/accounts";
@@ -82,7 +82,8 @@ export const sourcesQueries = {
     const owned = and(
       eq(saves.accountId, params.id),
       isNull(saves.deletedAt),
-      ne(saves.status, "skipped"),
+      /** Only completed saves, matching the library and the Overview count. */
+      eq(saves.status, "complete"),
     );
     const [totals] = await db
       .select({
