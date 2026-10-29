@@ -125,6 +125,8 @@ export const savesReadQueries = {
       .where(
         and(
           isNull(saves.deletedAt),
+          /** Match what the library shows: skipped and in-flight rows are not counted. */
+          sql`${saves.status} = 'complete'`,
           params.query ? buildWhere(params.query) : undefined,
         ),
       );
