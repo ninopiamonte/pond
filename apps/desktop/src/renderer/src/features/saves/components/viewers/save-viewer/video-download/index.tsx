@@ -28,7 +28,7 @@ export function VideoDownload({ save }: { save: Save }) {
 
   return (
     <ViewerHud.Root>
-      <ViewerHud.Cluster anchor="bottom-center">
+      <ViewerHud.Cluster anchor="bottom-center" className={styles.cluster}>
         <ViewerHud.Pill className={styles.root} aria-label="Video download">
           <span className={styles.label}>Video not downloaded</span>
           <Button

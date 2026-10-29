@@ -8,3 +8,8 @@
   color: var(--ds-gray-11);
   white-space: nowrap;
 }
+
+/* Sits above the zoom controls, which share the bottom-center anchor. */
+.cluster {
+  margin-bottom: 48px;
+}
