@@ -13,11 +13,27 @@
 }
 
 .name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.name-label {
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--ds-text-md);
   font-weight: 500;
   color: var(--ds-gray-12);
+  white-space: nowrap;
+}
+
+.name-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-gray-9);
   white-space: nowrap;
 }
 

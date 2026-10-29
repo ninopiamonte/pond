@@ -77,6 +77,7 @@ import { resolveLogFile } from "./logging";
 import { installAppMenu, setMenuRecents } from "./menu";
 import { writeNativeHostManifests } from "./native/manifests";
 import { safariSocketPath } from "./native/paths";
+import { startSafariNativeServer } from "./native/safari-server";
 import { startNativeServer, stopNativeServer } from "./native/server";
 import { flushOpenFiles, queueOpenFile } from "./open-files";
 import { libraryRoot, type PondPaths, resolvePaths } from "./paths";
@@ -382,11 +383,11 @@ async function postLaunchInit(): Promise<void> {
     app.isPackaged &&
     !process.env.POND_SANDBOX
   ) {
-    try {
-      safariServer = await startNativeServer({ path: safariSocketPath() });
-    } catch (err) {
-      log.error("[pond] Safari native host failed to start", err);
-    }
+    void startSafariNativeServer({
+      start: () => startNativeServer({ path: safariSocketPath() }),
+    }).then((server) => {
+      if (server) safariServer = server;
+    });
   }
   /** Manifests must keep pointing at the real app, and registration never depends on the socket binding. */
   if (!process.env.POND_SANDBOX) {

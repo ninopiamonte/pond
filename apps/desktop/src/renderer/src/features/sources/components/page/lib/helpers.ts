@@ -11,6 +11,7 @@ import {
   type WatchRow,
   watchKindLabel,
 } from "@/features/sources/hooks/use-watches";
+import { sinceCopy } from "@/features/sources/lib/import-scope";
 import { getSourceDef } from "@/features/sources/lib/registry";
 import {
   type FilterableSource,
@@ -31,6 +32,8 @@ export interface SourceTableRow extends FilterableSource {
   lastSyncedAt: string | null;
   lastSyncedMs: number;
   statusLabel: string;
+  /** "Only posts from 2026-10-27" when the account narrows its import range. */
+  importRange: string | null;
   model: CardModel;
   entry: SourceEntry;
 }
@@ -59,6 +62,16 @@ function typeLabel(entry: RemoteSourceEntry): string {
   return kind.charAt(0).toUpperCase() + kind.slice(1);
 }
 
+/** Shows a narrowed import range in the row, so a skipped save has a visible cause. */
+function importRangeNote(entry: RemoteSourceEntry): string | null {
+  if (entry.kind !== "account") return null;
+  const since = entry.row.sync.importScope?.since;
+  if (!since) return null;
+  return sinceCopy(entry.row.source).title === "Saved Since"
+    ? `Only saves from ${since}`
+    : `Only posts from ${since}`;
+}
+
 export function toFolderTableRow(
   status: WatchedFolderStatus,
 ): SourceTableRow | null {
@@ -80,6 +93,7 @@ export function toFolderTableRow(
     statusLabel: sourceStatusLabel(statusId),
     sourceLabel: "Local",
     kindLabel: "Folder",
+    importRange: null,
     model: cardModel(undefined),
     entry: { kind: "folder", row: status },
   };
@@ -108,6 +122,7 @@ export function toSourceTableRow(
     statusLabel: sourceStatusLabel(statusId),
     sourceLabel: getSourceDef(entry.row.source).label,
     kindLabel: typeLabel(entry),
+    importRange: importRangeNote(entry),
     model,
     entry,
   };

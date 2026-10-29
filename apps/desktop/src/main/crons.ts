@@ -42,7 +42,6 @@ export function registerYtDlpUpdateCron() {
 
 let lastSyncCronRunAt = 0;
 const SYNC_CRON_JITTER_MS = 10 * 60_000;
-const CRON_BATCH_LIMIT = 150;
 
 export function registerSyncCron() {
   let running = false;
@@ -96,7 +95,6 @@ export function registerSyncCron() {
         }
         await syncAllSources({
           trigger: "cron",
-          maxItems: CRON_BATCH_LIMIT,
           globalDue,
         });
       } finally {

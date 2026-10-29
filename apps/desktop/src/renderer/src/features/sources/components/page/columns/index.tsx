@@ -106,7 +106,16 @@ export const sourcesColumns: TableColumn<SourceTableRow>[] = [
     accessor: (row) => row.name,
     width: "minmax(200px, 1fr)",
     reorderable: true,
-    cell: (row) => <span className={styles.name}>{row.name}</span>,
+    cell: (row) => (
+      <span className={styles.name}>
+        <span className={styles["name-label"]}>{row.name}</span>
+        {row.importRange ? (
+          <span className={styles["name-meta"]} title={row.importRange}>
+            {row.importRange}
+          </span>
+        ) : null}
+      </span>
+    ),
   },
   {
     id: "items",
