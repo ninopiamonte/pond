@@ -42,3 +42,11 @@ describe("humanizeError", () => {
     );
   });
 });
+
+it("explains an unavailable media download without the worker prefix", () => {
+  expect(
+    humanizeError(
+      "TerminalError: fetch-blobs: 1/1 media permanently unavailable",
+    ),
+  ).toBe("Media files couldn't be downloaded");
+});

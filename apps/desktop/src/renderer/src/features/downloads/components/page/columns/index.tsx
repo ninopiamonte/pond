@@ -178,7 +178,11 @@ function ProgressRing({ value }: { value: number }) {
 }
 
 function ProgressCell({ row }: { row: DownloadViewRow }) {
-  const skipped = row.status === "skipped" || row.status === "cancelled";
+  const skipped =
+    row.status === "skipped" ||
+    row.status === "cancelled" ||
+    row.status === "failed" ||
+    row.status === "dead";
   const running = row.status === "running";
   const now = useDownloadClock(
     !skipped && running && row.activity?.state === "running",

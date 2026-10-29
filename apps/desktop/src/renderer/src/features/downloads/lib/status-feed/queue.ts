@@ -83,17 +83,19 @@ function toRow(save: Save): QueueRow | null {
 
 export function humanizeError(error: string | null): string {
   if (!error) return "Couldn't finish this save";
-  const media = error.match(
-    /^fetch-blobs:\s*(\d+)\/(\d+) media permanently unavailable\.?$/i,
-  );
-  if (media) return "Media files couldn't be downloaded";
+  const stripped = error.replace(/^[A-Za-z]*Error:\s*/, "").trim();
+  if (
+    /^fetch-blobs:\s*\d+\/\d+ media permanently unavailable\.?$/i.test(stripped)
+  ) {
+    return "Media files couldn't be downloaded";
+  }
+  if (/^blocked by failed fetch_blobs$/i.test(stripped)) {
+    return "Media download kept failing";
+  }
   if (/^orphan:\s*save no longer ingesting$/i.test(error.trim())) {
     return "The save is no longer downloading";
   }
-  const tail = error
-    .replace(/^[A-Za-z]*Error:\s*/, "")
-    .replace(/^[a-z][a-z0-9_-]*:\s*/, "")
-    .trim();
+  const tail = stripped.replace(/^[a-z][a-z0-9_-]*:\s*/, "").trim();
   if (!tail) return "Couldn't finish this save";
   return tail.charAt(0).toUpperCase() + tail.slice(1);
 }
