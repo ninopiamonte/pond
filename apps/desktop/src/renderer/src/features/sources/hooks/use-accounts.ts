@@ -1,5 +1,6 @@
 import {
   IMPORT_MEDIA_KINDS,
+  IMPORT_SINCE_PRESETS,
   type ImportScope,
   SOURCES,
   type Source,
@@ -46,6 +47,7 @@ const ImportScopeSchema = z
       .catch(undefined),
     mediaKinds: z.array(z.enum(IMPORT_MEDIA_KINDS)).optional().catch(undefined),
     since: z.string().optional().catch(undefined),
+    sincePreset: z.enum(IMPORT_SINCE_PRESETS).optional().catch(undefined),
     addToFolders: z.boolean().optional().catch(undefined),
   })
   .optional()
