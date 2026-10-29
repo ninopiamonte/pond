@@ -49,7 +49,7 @@ describe("failureReasons", () => {
         row("dead", { error: "Rate limited" }),
         row("failed", { error: "Timed out" }),
       ]),
-    ).toEqual(["2× rate limited", "Timed out"]);
+    ).toEqual(["Rate limited", "Timed out"]);
   });
 
   it("falls back when no reason was recorded", () => {

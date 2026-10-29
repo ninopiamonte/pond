@@ -86,9 +86,7 @@ export function humanizeError(error: string | null): string {
   const media = error.match(
     /^fetch-blobs:\s*(\d+)\/(\d+) media permanently unavailable\.?$/i,
   );
-  if (media) {
-    return `${media[1]} of ${media[2]} media files couldn't be downloaded`;
-  }
+  if (media) return "Media files couldn't be downloaded";
   if (/^orphan:\s*save no longer ingesting$/i.test(error.trim())) {
     return "The save is no longer downloading";
   }

@@ -57,17 +57,7 @@ export function failureReasons(rows: readonly DownloadRow[]): string[] {
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 2)
-    .map(([reason, count]) => {
-      if (count === 1) return reason;
-      const lower = lowerFirst(reason);
-      return lower.startsWith("no reason")
-        ? `${count} with ${lower}`
-        : `${count}× ${lower}`;
-    });
-}
-
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
+    .map(([reason]) => reason);
 }
 
 export function DownloadQueueSummary({
