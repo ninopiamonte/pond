@@ -44,3 +44,8 @@
   composes: control;
   justify-content: flex-start;
 }
+
+.wrap-description {
+  overflow: visible;
+  white-space: normal;
+}

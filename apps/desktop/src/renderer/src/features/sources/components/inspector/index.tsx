@@ -484,10 +484,12 @@ function AccountData({
             {account.source === "twitter" ? (
               <Settings.Section>
                 <Settings.SectionTitle>Removed</Settings.SectionTitle>
-                <TrashUnlistedRow
-                  accountId={account.id}
-                  enabled={account.sync.trashUnlisted === true}
-                />
+                <Settings.List>
+                  <TrashUnlistedRow
+                    accountId={account.id}
+                    enabled={account.sync.trashUnlisted === true}
+                  />
+                </Settings.List>
               </Settings.Section>
             ) : null}
           </fieldset>
@@ -731,7 +733,7 @@ function ActionRows({ rows }: { rows: SourceActionRow[] }) {
           <Settings.ItemDetails>
             <Settings.ItemTitle>{row.title}</Settings.ItemTitle>
             {row.description ? (
-              <Settings.ItemDescription>
+              <Settings.ItemDescription className={styles.wrapDescription}>
                 {row.description}
               </Settings.ItemDescription>
             ) : null}

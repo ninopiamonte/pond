@@ -80,3 +80,9 @@
   border-radius: var(--ds-radius-xl);
   box-shadow: var(--ds-shadow-sm);
 }
+
+/* Long action copy wraps instead of clipping in the inspector's narrow column. */
+.wrapDescription {
+  overflow: visible;
+  white-space: normal;
+}

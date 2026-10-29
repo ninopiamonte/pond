@@ -489,7 +489,7 @@ export function TrashUnlistedRow({
     <Settings.Item disabled={saving}>
       <Settings.ItemDetails>
         <Settings.ItemTitle>Move Removed Saves to Trash</Settings.ItemTitle>
-        <Settings.ItemDescription>
+        <Settings.ItemDescription className={styles["wrap-description"]}>
           When reconciling finds a save no longer bookmarked or liked, move it
           to Trash instead of keeping it.
         </Settings.ItemDescription>
