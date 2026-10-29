@@ -475,6 +475,10 @@ export function RemovedBehaviorRow({
 }) {
   const [value, setValue] = useState(behavior);
   const [saving, setSaving] = useState(false);
+  const options = [
+    { value: "tag" as const, label: "Tag it and keep it" },
+    { value: "trash" as const, label: "Move it to Trash" },
+  ];
   useEffect(() => setValue(behavior), [behavior]);
   const change = (next: "tag" | "trash" | null) => {
     if (next !== "tag" && next !== "trash") return;
@@ -500,10 +504,7 @@ export function RemovedBehaviorRow({
           value={value}
           onValueChange={change}
           disabled={saving}
-          items={[
-            { value: "tag", label: "Tag it and keep it" },
-            { value: "trash", label: "Move it to Trash" },
-          ]}
+          items={options}
         >
           <Select.Trigger
             size="sm"
@@ -512,6 +513,13 @@ export function RemovedBehaviorRow({
           >
             <Select.Value />
           </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner align="end">
+              <Select.Popup>
+                <Select.Items items={options} />
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
         </Select.Root>
       </Settings.ItemControl>
     </Settings.Item>
