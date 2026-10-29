@@ -21,6 +21,7 @@ const bootstrap = createSaveBootstrap({
   onSyncAction: (callback) => window.pond.onSyncAction(callback),
   loadAll: async () =>
     SavePatchesSchema.parse(await window.pond.query("saves.list", {})),
+  loadIds: async () => await window.pond.query("saves.ids", {}),
   loadPage: async (params) =>
     Page.parse(await window.pond.query("saves.listPage", params)),
 });

@@ -17,6 +17,8 @@ export interface SaveBootstrapDependencies {
   rendererReady(): void;
   onSyncAction(callback: (action: WireSyncAction) => void): void;
   loadAll(): Promise<Array<SavePatch | null>>;
+  /** Every id the database still holds, used to prune a stale cached pool. */
+  loadIds(): Promise<string[]>;
   loadPage(params: {
     limit: number;
     cursor?: { savedAt: number; id: string };
@@ -112,6 +114,13 @@ export function createSaveBootstrap(dependencies: SaveBootstrapDependencies) {
         );
       } catch (err) {
         console.warn("[pond pool] initial page hydrate failed", err);
+      }
+      try {
+        const ids = await dependencies.loadIds();
+        const pruned = pool.pruneToIds(new Set(ids));
+        if (pruned > 0) console.info("[pond pool] pruned stale rows", pruned);
+      } catch (err) {
+        console.warn("[pond pool] pool prune failed", err);
       }
       dependencies.scheduleSnapshotWrite();
       pagingStore.setState((state) => ({ ...state, ready: true }));

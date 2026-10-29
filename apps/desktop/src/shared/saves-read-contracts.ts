@@ -18,6 +18,8 @@ export interface SavesReadQueryInputs {
   "saves.queryCount": { query: Query };
   "saves.get": SavesIdInput;
   "saves.list": { limit?: number };
+  /** Every Save id, for pruning a stale renderer cache. */
+  "saves.ids": EmptyInput;
   "saves.listPage": {
     limit?: number;
     cursor?: { savedAt: number; id: string } | null;
@@ -61,6 +63,7 @@ export interface SavesReadQueryResults {
   "saves.queryCount": { count: number };
   "saves.get": WireSave | null;
   "saves.list": WireSave[];
+  "saves.ids": string[];
   "saves.listPage": {
     rows: WireSave[];
     nextCursor: { savedAt: number; id: string } | null;

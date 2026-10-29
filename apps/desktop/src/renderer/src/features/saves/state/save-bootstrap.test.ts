@@ -24,6 +24,7 @@ function services(): SaveBootstrapDependencies {
     rendererReady() {},
     onSyncAction() {},
     loadAll: async () => [],
+    loadIds: async () => [],
     loadPage: async () => ({ rows: [], nextCursor: null, total: 0 }),
   };
 }
@@ -70,4 +71,32 @@ it("keeps independent paging state for each bootstrap instance", async () => {
   await first.bootPool();
   expect(first.pagingStore.state.ready).toBe(true);
   expect(second.pagingStore.state.ready).toBe(false);
+});
+
+it("drops cached rows the database no longer has", async () => {
+  const boot = createSaveBootstrap({
+    ...services(),
+    readSnapshot: async () => [
+      SavePatchSchema.parse({
+        id: "ghost",
+        url: "https://example.com/ghost",
+        status: "skipped",
+      }),
+    ],
+    loadIds: async () => ["real"],
+    loadPage: async () => ({
+      rows: [
+        SavePatchSchema.parse({
+          id: "real",
+          url: "https://example.com/real",
+          status: "complete",
+        }),
+      ],
+      nextCursor: null,
+      total: 1,
+    }),
+  });
+  await boot.bootPool();
+  expect(pool.get("ghost")).toBeUndefined();
+  expect(pool.get("real")?.status).toBe("complete");
 });

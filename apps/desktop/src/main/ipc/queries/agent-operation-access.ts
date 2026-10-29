@@ -198,6 +198,7 @@ export const queryOperationAccess = {
   "saves.importFiles": "review",
   "saves.reviewImportDuplicates": "read",
   "saves.importPackage": "review",
+  "saves.ids": "read",
   "saves.list": "read",
   "saves.listBlankDocuments": "read",
   "saves.listOpenWith": "read",

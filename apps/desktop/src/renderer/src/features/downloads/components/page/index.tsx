@@ -1,4 +1,5 @@
 import {
+  IconArrowRotateClockwise,
   IconBroom,
   IconCircleCheck,
   IconLink2,
@@ -44,7 +45,7 @@ import {
   useDownloadsFilters,
 } from "@/features/downloads/state/downloads-filters";
 import { downloadsSelection } from "@/features/downloads/state/downloads-selection";
-import { useSaves } from "@/features/saves/pool";
+import { pool, reloadSaves, useSaves } from "@/features/saves/pool";
 import { MatchesEmpty } from "@/shared/components/matches-empty";
 import { SearchChrome } from "@/shared/components/search-chrome";
 import {
@@ -75,6 +76,7 @@ export function DownloadsPage() {
   useLiveDownloadHydration();
   const filters = useDownloadsFilters();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const activity = useDownloadActivity();
   const live = useMemo(() => projectLiveDownloads(saves), [saves]);
   const history = useInfiniteQuery({
@@ -186,11 +188,42 @@ export function DownloadsPage() {
       ),
   });
   const clearUnfinished = useMutation({ mutationFn: clearUnfinishedDownloads });
+  const refresh = () => {
+    setRefreshing(true);
+    void (async () => {
+      try {
+        const ids = await window.pond.query("saves.ids", {});
+        const pruned = pool.pruneToIds(new Set(ids));
+        if (pruned > 0)
+          console.info("[pond downloads] pruned stale rows", pruned);
+        await reloadSaves(ids.slice(0, 250));
+        await qc.invalidateQueries({ queryKey: ["downloads.history"] });
+      } finally {
+        setRefreshing(false);
+      }
+    })();
+  };
   const toolbar = (
     <SearchChrome.Root
       actions={
         <>
           <DownloadOptionsMenu />
+          <Tooltip
+            label="Reload downloads and drop rows the library no longer has."
+            side="bottom"
+          >
+            <Button
+              icon
+              size="sm"
+              variant="ghost"
+              aria-label="Reload Downloads"
+              loading={refreshing}
+              disabled={refreshing}
+              onClick={refresh}
+            >
+              <IconArrowRotateClockwise />
+            </Button>
+          </Tooltip>
           <TableFilterToggle
             open={filtersOpen}
             active={tableFiltersActive}

@@ -104,6 +104,16 @@ export const pool = {
   delete(id: string): void {
     deleteSave(id);
   },
+  /** Drops rows the database no longer has, so a stale snapshot cannot survive a restart. */
+  pruneToIds(ids: ReadonlySet<string>): number {
+    let pruned = 0;
+    for (const id of Array.from(savesStore.state.byId.keys())) {
+      if (ids.has(id)) continue;
+      deleteSave(id);
+      pruned += 1;
+    }
+    return pruned;
+  },
   clear(): void {
     clearSaves();
   },

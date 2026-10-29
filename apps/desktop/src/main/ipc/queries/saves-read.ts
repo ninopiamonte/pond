@@ -386,6 +386,12 @@ export const savesReadQueries = {
       : result;
   }),
 
+  async "saves.ids"() {
+    const db = await getDb();
+    const rows = await db.select({ id: saves.id }).from(saves);
+    return rows.map((row) => row.id);
+  },
+
   async "saves.embeddings"() {
     const db = await getDb();
     const rows = await db

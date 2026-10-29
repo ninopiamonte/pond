@@ -32,8 +32,11 @@ echo "Backups go to $BACKUP_ROOT"
 mkdir -p "$BACKUP_ROOT"
 
 # 1. Back up everything the app owns outside its bundle.
-if [[ -d "$LIBRARY" ]]; then ditto "$LIBRARY" "$BACKUP_ROOT/Pond Library"; fi
-if [[ -d "$APP_SUPPORT" ]]; then ditto "$APP_SUPPORT" "$BACKUP_ROOT/Application Support"; fi
+if [[ -d "$LIBRARY" ]]; then rsync -a --exclude "*.sock" "$LIBRARY/" "$BACKUP_ROOT/Pond Library/"; fi
+if [[ -d "$APP_SUPPORT" ]]; then
+  # Live sockets and singleton locks cannot be copied, and are rebuilt on launch.
+  rsync -a --exclude "*.sock" --exclude "Singleton*" "$APP_SUPPORT/" "$BACKUP_ROOT/Application Support/"
+fi
 if [[ -f "$PREFERENCES" ]]; then cp "$PREFERENCES" "$BACKUP_ROOT/so.pond.desktop.plist"; fi
 
 # 2. Quit Pond so the database and native socket close cleanly.
