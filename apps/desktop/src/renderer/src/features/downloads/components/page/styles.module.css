@@ -25,10 +25,11 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 16px;
   margin: 8px 24px;
-  border: var(--ds-border-width) solid var(--ds-gray-4);
-  border-radius: var(--ds-radius-md);
+  background: var(--ds-gray-1);
+  border-radius: var(--ds-radius-xl);
+  box-shadow: var(--ds-shadow-sm);
 }
 
 .scope-notice {

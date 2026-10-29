@@ -72,7 +72,11 @@
 }
 
 .syncLockNotice {
-  margin: 0 0 8px;
-  font-size: var(--ds-text-sm);
+  padding: var(--settings-padding);
+  margin: 0;
+  font-size: var(--ds-text-md);
   color: var(--ds-yellow-11);
+  background: var(--ds-gray-1);
+  border-radius: var(--ds-radius-xl);
+  box-shadow: var(--ds-shadow-sm);
 }
