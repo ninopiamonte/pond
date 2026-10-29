@@ -554,7 +554,7 @@ function fetchRows(target: SourceMenuTarget): SourceActionRow[] {
       id: "reconcile",
       title: "Reconcile Bookmarks",
       description:
-        "Walks every bookmark and moves saves you've unbookmarked to Trash.",
+        "Walks every Bookmark and Like, then applies your Removed setting to saves that fell off both.",
       disabled: pending || !connected || tone === "run",
       actions: [
         {

@@ -19,6 +19,7 @@ import {
   ImportScopeFilters,
   ImportScopeLists,
   ImportScopeStatus,
+  TrashUnlistedRow,
   useImportScopeDraft,
 } from "@/features/sources/components/flow/import-scope";
 import { SourceActivity } from "@/features/sources/components/inspector/activity";
@@ -478,6 +479,15 @@ function AccountData({
               <Settings.Section>
                 <Settings.SectionTitle>Posts</Settings.SectionTitle>
                 <ImportScopeFilters accountId={account.id} />
+              </Settings.Section>
+            ) : null}
+            {account.source === "twitter" ? (
+              <Settings.Section>
+                <Settings.SectionTitle>Removed</Settings.SectionTitle>
+                <TrashUnlistedRow
+                  accountId={account.id}
+                  enabled={account.sync.trashUnlisted === true}
+                />
               </Settings.Section>
             ) : null}
           </fieldset>

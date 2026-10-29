@@ -96,12 +96,12 @@ export async function mergeListKindsOntoExisting(
 }
 
 /** Takes the list label off saves a complete walk no longer found; the saves themselves stay in the library. */
-/** Drops a list kind from Saves that left it, and trashes those with no list left. */
-export async function trashMissingListSaves(
+/** Drops list kinds a Save left, and trashes it when no imported list is left and asked to. */
+export async function reconcileListMembership(
   account: { id: string; source: Source },
-  kind: ListKind,
-  presentIds: ReadonlySet<string>,
-): Promise<number> {
+  presence: ReadonlyArray<{ kind: ListKind; presentIds: ReadonlySet<string> }>,
+  opts: { trash: boolean },
+): Promise<{ dropped: number; trashed: number }> {
   const db = await getDb();
   const rows = db
     .select({
@@ -118,20 +118,25 @@ export async function trashMissingListSaves(
       ),
     )
     .all();
+  let dropped = 0;
   let trashed = 0;
   for (const row of rows) {
-    if (presentIds.has(row.sourceId) || !row.listKinds.includes(kind)) continue;
-    const listKinds = row.listKinds.filter((entry) => entry !== kind);
+    let listKinds = row.listKinds;
+    for (const { kind, presentIds } of presence) {
+      if (!listKinds.includes(kind) || presentIds.has(row.sourceId)) continue;
+      listKinds = listKinds.filter((entry) => entry !== kind);
+      dropped += 1;
+    }
+    if (listKinds.length === row.listKinds.length) continue;
+    const deleteIt = opts.trash && listKinds.length === 0;
     await persistSave(
       row.id,
-      listKinds.length === 0
-        ? { listKinds, deletedAt: new Date() }
-        : { listKinds },
-      { actorReason: "sync:trash-unbookmarked", writeInfo: true },
+      deleteIt ? { listKinds, deletedAt: new Date() } : { listKinds },
+      { actorReason: "sync:reconcile-lists", writeInfo: true },
     );
-    if (listKinds.length === 0) trashed += 1;
+    if (deleteIt) trashed += 1;
   }
-  return trashed;
+  return { dropped, trashed };
 }
 
 export async function dropMissingListKind(

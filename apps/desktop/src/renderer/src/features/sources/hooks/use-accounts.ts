@@ -33,6 +33,7 @@ export interface AccountRow {
     syncLikes?: boolean;
     importScope?: ImportScope;
     importPending?: boolean;
+    trashUnlisted?: boolean;
   };
   connected: boolean;
   syncing: boolean;
@@ -48,6 +49,7 @@ const ImportScopeSchema = z
     mediaKinds: z.array(z.enum(IMPORT_MEDIA_KINDS)).optional().catch(undefined),
     since: z.string().optional().catch(undefined),
     sincePreset: z.enum(IMPORT_SINCE_PRESETS).optional().catch(undefined),
+    trashUnlisted: z.boolean().optional().catch(undefined),
     addToFolders: z.boolean().optional().catch(undefined),
   })
   .optional()

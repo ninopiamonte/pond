@@ -259,9 +259,21 @@ export const accountsQueries = {
       void syncAccount(params.accountId, {
         trigger: "manual",
         forceFull: true,
-        trashUnbookmarked: true,
+        reconcile: true,
       });
       return { scheduled: true };
+    },
+  ),
+
+  "accounts.setTrashUnlisted": query(
+    z.object({ accountId: StringParam, enabled: z.boolean() }),
+    async (params) => {
+      const account = await getAccount(params.accountId);
+      if (!account) return ACCOUNT_NOT_FOUND;
+      await patchAccountSync(params.accountId, {
+        trashUnlisted: params.enabled,
+      });
+      return { ok: true as const };
     },
   ),
 

@@ -16,6 +16,7 @@ import type { OkResult } from "@shared/query-contracts-shared";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { ChipsField } from "@/features/sources/components/chips-field";
+import { refetchAccounts } from "@/features/sources/hooks/use-accounts";
 import {
   collectionNouns,
   listKindDescription,
@@ -461,5 +462,46 @@ function SinceRows({ source }: { source: Source }) {
         </Settings.ItemControl>
       </Settings.Item>
     </>
+  );
+}
+
+/** Guides a completed reconcile: keep saves that left every list, or move them to Trash. */
+export function TrashUnlistedRow({
+  accountId,
+  enabled,
+}: {
+  accountId: string;
+  enabled: boolean;
+}) {
+  const [checked, setChecked] = useState(enabled);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setChecked(enabled), [enabled]);
+  const toggle = (next: boolean) => {
+    setChecked(next);
+    setSaving(true);
+    void window.pond
+      .query("accounts.setTrashUnlisted", { accountId, enabled: next })
+      .then(() => refetchAccounts())
+      .catch(() => setChecked(!next))
+      .finally(() => setSaving(false));
+  };
+  return (
+    <Settings.Item disabled={saving}>
+      <Settings.ItemDetails>
+        <Settings.ItemTitle>Move Removed Saves to Trash</Settings.ItemTitle>
+        <Settings.ItemDescription>
+          When reconciling finds a save no longer bookmarked or liked, move it
+          to Trash instead of keeping it.
+        </Settings.ItemDescription>
+      </Settings.ItemDetails>
+      <Settings.ItemControl>
+        <Switch.Root
+          aria-label="Move Removed Saves to Trash"
+          checked={checked}
+          disabled={saving}
+          onCheckedChange={toggle}
+        />
+      </Settings.ItemControl>
+    </Settings.Item>
   );
 }

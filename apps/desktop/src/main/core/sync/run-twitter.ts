@@ -7,7 +7,7 @@ import { getDb } from "../../db";
 import { type EnqueueItem, enqueue } from "../pipeline/enqueue";
 import {
   mergeListKindsOntoExisting,
-  trashMissingListSaves,
+  reconcileListMembership,
 } from "../pipeline/list-kinds";
 import { createQueueGeneration } from "../pipeline/queue-generations";
 import { addCollectionEntry } from "../refresh/harvest/collection-entries";
@@ -43,7 +43,7 @@ export async function syncTwitter(
   ev: SyncRunEvent,
   maxItems?: number,
   forceFull = false,
-  trashUnbookmarked = false,
+  reconcile = false,
 ): Promise<void> {
   const source: Source = "twitter";
   const accountId = account.id;
@@ -173,20 +173,31 @@ export async function syncTwitter(
       )
     : stampListKind(harvest.entries, "saved");
 
-  if (trashUnbookmarked && harvest.reachedEnd) {
-    const trashed = await trashMissingListSaves(
+  if (reconcile && harvest.reachedEnd) {
+    const presence = [
+      {
+        kind: "saved" as const,
+        presentIds: new Set(harvest.entries.map((entry) => entry.tweetId)),
+      },
+      ...(liked
+        ? [
+            {
+              kind: "liked" as const,
+              presentIds: new Set(liked.entries.map((entry) => entry.tweetId)),
+            },
+          ]
+        : []),
+    ];
+    const { dropped, trashed } = await reconcileListMembership(
       account,
-      "saved",
-      new Set(
-        entries
-          .filter((entry) => entry.listKinds.includes("saved"))
-          .map((entry) => entry.tweetId),
-      ),
+      presence,
+      { trash: account.sync.trashUnlisted === true },
     );
-    if (trashed > 0)
+    if (dropped > 0 || trashed > 0) {
       log.info(
-        `[pond sync:twitter] moved ${trashed} unbookmarked saves to Trash`,
+        `[pond sync:twitter] reconciled lists: ${dropped} memberships dropped, ${trashed} moved to Trash`,
       );
+    }
   }
 
   const collectionPass = plan.fileEveryCollection
