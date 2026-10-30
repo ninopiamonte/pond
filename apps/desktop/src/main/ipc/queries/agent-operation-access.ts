@@ -223,6 +223,7 @@ export const queryOperationAccess = {
   "saves.reanalyzeColors": "review",
   "saves.setPrimaryColor": "review",
   "saves.regeneratePoster": "review",
+  "saves.regenerateCard": "review",
   "saves.downloadVideo": "review",
   "saves.removeVideo": "review",
   "saves.missingVideoCount": "read",

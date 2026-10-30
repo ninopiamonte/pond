@@ -31,6 +31,7 @@ const IDLE_DISPOSE_MS = 60_000;
 let win: BrowserWindow | null = null;
 let chain: Promise<unknown> = Promise.resolve();
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
+let renderNonce = 0;
 
 function clearIdleDispose(): void {
   if (idleTimer) {
@@ -85,6 +86,17 @@ function captureQuery(kind: CaptureKind, scheme: "light" | "dark"): string {
   return `kind=${kind}&scheme=${scheme}&w=${CARD_WIDTH}`;
 }
 
+/**
+ * The payload lives in the fragment, and Chromium treats a fragment-only URL
+ * change as a same-document navigation: the page never reloads, so the next
+ * capture silently reuses the previous card. A per-render query keeps every
+ * load a real navigation.
+ */
+function captureNonceQuery(): string {
+  renderNonce += 1;
+  return `r=${renderNonce}`;
+}
+
 function captureHash(data: TweetCardData | TextCardData): string {
   return Buffer.from(JSON.stringify(data), "utf8").toString("base64");
 }
@@ -95,7 +107,7 @@ async function loadCapture(
   scheme: "light" | "dark",
   data: TweetCardData | TextCardData,
 ): Promise<void> {
-  const search = captureQuery(kind, scheme);
+  const search = `${captureQuery(kind, scheme)}&${captureNonceQuery()}`;
   const hash = captureHash(data);
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   const load = devUrl

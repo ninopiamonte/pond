@@ -41,6 +41,7 @@ export interface CaptureTweetResult {
 interface CaptureTweetOptions {
   nativeOnly?: boolean;
   retryPendingParent?: boolean;
+  force?: boolean;
   signal?: AbortSignal;
 }
 
@@ -152,6 +153,7 @@ async function runCaptureTweetWithPorts<SaveRow extends CaptureTweetSave>(
   if (!save.sourceId) return idle;
 
   if (
+    !opts?.force &&
     !isCaptureTweetStale(save.rawJson) &&
     !(opts?.retryPendingParent && needsReplyParentEnrichment(save.rawJson))
   ) {
@@ -290,6 +292,15 @@ export const runCaptureTweet = createCaptureTweetRunner({
   renderThreadsCardPng,
   inlineCaptureAvatars,
 });
+
+/** Redraws the stored card from the Save's own capture, without touching X. */
+export async function regenerateTweetCard(saveId: string): Promise<boolean> {
+  const result = await runCaptureTweet(saveId, {
+    nativeOnly: true,
+    force: true,
+  });
+  return result.captured > 0;
+}
 
 export const runCaptureTweetTask = createCaptureTweetTask(runCaptureTweet);
 

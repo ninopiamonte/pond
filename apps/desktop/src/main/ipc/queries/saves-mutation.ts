@@ -20,6 +20,7 @@ import { mergeDuplicateSaves } from "../../core/merge-duplicates";
 import { persistSave } from "../../core/persist-save";
 import { retryFailedSaves } from "../../core/pipeline/enqueue";
 import { skipSaves } from "../../core/pipeline/reconciler-client";
+import { regenerateTweetCard } from "../../core/pipeline/workers/capture-tweet";
 import { runEnsurePoster } from "../../core/pipeline/workers/ensure-poster";
 import { runRenderTextCover } from "../../core/pipeline/workers/render-text-cover";
 import {
@@ -343,6 +344,14 @@ export const savesMutationQueries = {
       await runEnsurePoster(id, { force: true });
       return { ok: true };
     },
+  ),
+
+  "saves.regenerateCard": query(
+    z.object({ id: StringParam }),
+    async ({ id }) => ({
+      ok: true as const,
+      rendered: await regenerateTweetCard(id),
+    }),
   ),
 
   "saves.downloadVideo": query(SaveIdsParams, async ({ ids }) => ({

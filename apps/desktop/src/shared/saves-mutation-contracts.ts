@@ -44,6 +44,7 @@ export interface SavesMutationQueryInputs {
   "saves.convertTextEncoding": SavesIdInput & { fileIndex: number };
   "saves.exportDotLottie": SavesIdInput & { fileIndex: number };
   "saves.regeneratePoster": SavesIdInput;
+  "saves.regenerateCard": SavesIdInput;
   "saves.downloadVideo": { ids: string[] };
   "saves.removeVideo": { ids: string[] };
   "saves.missingVideoCount": { source?: ExternalSource };
@@ -100,6 +101,7 @@ export interface SavesMutationQueryResults {
   "saves.convertTextEncoding": OkResult<{ updated: boolean }>;
   "saves.exportDotLottie": CancellableResult;
   "saves.regeneratePoster": OkResult;
+  "saves.regenerateCard": OkResult<{ rendered: boolean }>;
   "saves.downloadVideo": OkResult<{ queued: number }>;
   "saves.removeVideo": OkResult<{ removed: number }>;
   "saves.missingVideoCount": { count: number };
