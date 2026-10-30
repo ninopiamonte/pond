@@ -13,6 +13,7 @@ import {
   renderThreadsCardPng,
   renderTweetCardPng,
 } from "../../render-card";
+import { ensureSaveThumbnail } from "../../save-thumbnail";
 import { TransientError } from "../extractors/errors";
 import { readSave, type WriteFileArgs } from "./apply";
 import {
@@ -299,7 +300,10 @@ export async function regenerateTweetCard(saveId: string): Promise<boolean> {
     nativeOnly: true,
     force: true,
   });
-  return result.captured > 0;
+  if (result.captured === 0) return false;
+  const updated = await readSave(saveId);
+  if (updated) await ensureSaveThumbnail(saveId, updated, { force: true });
+  return true;
 }
 
 export const runCaptureTweetTask = createCaptureTweetTask(runCaptureTweet);
