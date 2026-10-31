@@ -84,6 +84,7 @@ export {
   setListColumn,
   useListColumns,
 } from "./state/list-columns";
+export { savesStore } from "./state/pool";
 export { onQuickPreviewRequest } from "./state/quick-preview";
 export { clearRecents, useRecents, useTrackVisit } from "./state/recents";
 export { libraryViewContext } from "./state/view-context";

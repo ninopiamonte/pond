@@ -23,10 +23,16 @@ describe("bootPool", () => {
   });
 
   it("stops after the first page until another page is requested", async () => {
-    query.mockResolvedValue({
-      rows: [{ id: "new", savedAt: 20 }],
-      nextCursor: { savedAt: 20, id: "new" },
-      total: 2,
+    query.mockImplementation((method: string) => {
+      if (method === "saves.listPage") {
+        return Promise.resolve({
+          rows: [{ id: "new", savedAt: 20 }],
+          nextCursor: { savedAt: 20, id: "new" },
+          total: 2,
+        });
+      }
+      if (method === "saves.ids") return Promise.resolve(["new"]);
+      throw new Error(`Unexpected query: ${method}`);
     });
     const { bootPool, pagingStore } = await import("./bootstrap");
 
@@ -39,7 +45,8 @@ describe("bootPool", () => {
       total: 2,
       hasMore: true,
     });
-    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledWith("saves.ids", {});
+    expect(query).toHaveBeenCalledTimes(2);
   });
 
   it("deduplicates a full hydrate and disables cursor paging once complete", async () => {
@@ -51,6 +58,7 @@ describe("bootPool", () => {
           total: 2,
         });
       }
+      if (method === "saves.ids") return Promise.resolve(["new", "cold-save"]);
       if (method === "saves.list") {
         return Promise.resolve([
           { id: "new", savedAt: 20 },
@@ -91,6 +99,7 @@ describe("bootPool", () => {
           total: 2,
         });
       }
+      if (method === "saves.ids") return Promise.resolve(["new", "cold-save"]);
       if (method === "saves.getMany") {
         return Promise.resolve([{ id: "cold-save", savedAt: 10 }]);
       }

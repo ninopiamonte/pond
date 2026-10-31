@@ -26,6 +26,17 @@ listen there as well as on the Chrome socket. macOS requires the team ID prefix 
 Developer ID app group, so a build signed by another team needs its own group ID in
 `SAFARI_APP_GROUP`, both entitlements files, and the Swift handler.
 
+Pond must ask for the container before it binds the socket. Since macOS 15, app data
+protection refuses an unsandboxed app that creates `~/Library/Group Containers/<group>`
+itself (`mkdir` fails with EPERM), and it refuses a socket inside a container the appex
+created first (`listen` fails with EPERM, and the user sees "Data Access Blocked"). The
+Files & Folders setting does not lift it. Calling
+`containerURLForSecurityApplicationGroupIdentifier:` admits Pond, so the main process does
+that through `app-group.node` (built from `apps/extension/safari/app-group.m`) right
+before it listens. Verified on macOS 27.2 with a notarized Developer ID test app: `mkdir`
+and `listen` fail without the call, and both succeed after it, whichever side created the
+container.
+
 Development builds of Pond run unsigned, have no group entitlement, and skip the Safari
 socket. Test Safari against a packaged build.
 
@@ -58,6 +69,16 @@ electron-builder, which copies the appex to `Contents/PlugIns`. electron-builder
 signs `Contents/PlugIns`, so `apps/desktop/scripts/sign-mac.cjs` re-signs the appex with
 the release identity before the app is sealed. Without Xcode the script skips locally
 and fails in CI.
+
+The same script compiles `apps/extension/safari/safari-settings.m` into
+`safari-settings.node`, the Node-API module behind **Open Safari Settings**, which
+electron-builder copies to `Contents/Resources`. Safari answers
+`SFSafariApplication.showPreferencesForExtension` only for the main process of the app
+that contains the extension. A helper executable gets `SFErrorDomain` error 1
+(`SFErrorNoExtensionFound`) for an extension Safari lists, whether it sits in
+`Contents/MacOS` or `Contents/Resources`, so Electron's main process loads the module and
+makes the call itself. Node-API is ABI-stable, so the module built against the
+`node-api-headers` headers needs no rebuild when Electron updates.
 
 Quit any other Pond first, open the packaged app from `apps/desktop/dist`, then enable
 the extension in Safari's settings. An ad hoc build also needs **Allow unsigned

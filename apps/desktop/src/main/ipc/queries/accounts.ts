@@ -252,7 +252,8 @@ export const accountsQueries = {
     z.object({ accountId: StringParam }),
     async (params) => {
       const account = await getAccount(params.accountId);
-      if (!account || account.source !== "twitter")
+      if (!account) return { scheduled: false, reason: "unsupported" as const };
+      if (account.source !== "twitter")
         return { scheduled: false, reason: "unsupported" as const };
       if (isSyncing(params.accountId))
         return { scheduled: false, reason: "running" as const };

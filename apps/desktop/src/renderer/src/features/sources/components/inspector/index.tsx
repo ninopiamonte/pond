@@ -9,6 +9,11 @@ import {
   IconSliders,
 } from "@pond/icons";
 import type { IncomingSaveRule, Source } from "@pond/schema/db";
+import {
+  watchHandleLabel,
+  watchKindLabel,
+  watchSourceLabel,
+} from "@pond/schema/watches";
 import { Button, Input, Settings, Sidebar } from "@pond/ui";
 import type { SourceTargetInput } from "@shared/account-contracts";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,7 +21,7 @@ import { useSelector } from "@tanstack/react-store";
 import Fuse from "fuse.js";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { viewAccountItems } from "@/features/library";
-import { savesStore } from "@/features/saves/state/pool";
+import { savesStore } from "@/features/saves";
 import { HeroAvatar } from "@/features/sources/components/flow/detail/hero-avatar";
 import {
   ImportScopeFilters,
@@ -48,7 +53,6 @@ import {
 import {
   useWatches,
   type WatchRow,
-  watchKindLabel,
 } from "@/features/sources/hooks/use-watches";
 import type { SourceFetchPrefs } from "@/features/sources/lib/fetch-prefs";
 import {
@@ -559,10 +563,7 @@ function WatchData({
     onChanged: changed,
   });
   const target = { kind: "watch", id: watch.id } as const;
-  const handle =
-    watch.kind === "playlist" || watch.kind === "list"
-      ? watch.handle
-      : `@${watch.handle}`;
+  const handle = watchHandleLabel(watch.handle, watch.kind);
   return children(
     sourceDetailModel({
       id: watch.id,
@@ -612,7 +613,7 @@ function watchProperties(
 ): SourceInspectorProperty[] {
   const kind = watchKindLabel(watch.kind);
   const properties: SourceInspectorProperty[] = [
-    { label: "Source", value: getSourceDef(watch.source).label },
+    { label: "Source", value: watchSourceLabel(watch.source) },
     { label: "Type", value: kind.charAt(0).toUpperCase() + kind.slice(1) },
     { label: "Added", value: addedLabel(watch.addedAt) },
   ];
@@ -859,10 +860,6 @@ function activityPage(id: string, source: Source): SourceDetailPageDef {
   };
 }
 
-function savesRevision(): number {
-  return useSelector(savesStore, (state) => state.revision);
-}
-
 function GeneralPage({
   id,
   handle,
@@ -880,9 +877,11 @@ function GeneralPage({
   properties: SourceInspectorProperty[];
 }) {
   const picture = source !== "local" && source !== "web";
-  const libraryRevision = savesRevision();
+  const libraryRevision = useSelector(savesStore, (state) => state.revision);
   const [libraryCount, setLibraryCount] = useState<number | null>(null);
   useEffect(() => {
+    /** `libraryRevision` is a trigger: the count changes when saves are added or removed. */
+    void libraryRevision;
     if (!id) return;
     let cancelled = false;
     void window.pond
