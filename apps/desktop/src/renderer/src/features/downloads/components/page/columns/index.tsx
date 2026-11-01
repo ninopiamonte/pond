@@ -4,12 +4,9 @@ import type { DownloadActivity } from "@shared/download-activity";
 import { useDownloadClock } from "@/features/downloads/hooks/use-download-activity";
 import type { DownloadRow } from "@/features/downloads/lib/status-feed";
 import { BrandTile } from "@/features/sources";
+import { formatBytes, formatDuration } from "@/shared/lib/format";
 import { relativeTimeFromMs } from "@/shared/lib/relative-time";
-import {
-  describeDownloadActivity,
-  formatBytes,
-  formatDuration,
-} from "../../../lib/download-progress";
+import { describeDownloadActivity } from "../../../lib/download-progress";
 import { downloadBrandSource } from "../brand";
 import { DownloadContextMenu } from "../context-menu";
 import {
@@ -119,7 +116,7 @@ function SourceCell({ row }: { row: DownloadViewRow }) {
   return (
     <span className={styles.source}>
       <BrandTile source={source} size={18} />
-      <span className={styles["source-label"]}>{sourceLabel(source)}</span>
+      <span className={styles.label}>{sourceLabel(source)}</span>
     </span>
   );
 }
@@ -133,7 +130,7 @@ function StatusCell({ row }: { row: DownloadViewRow }) {
       <span className={styles.mark} data-status={status}>
         <StatusGlyph status={status} />
       </span>
-      <span className={styles["status-label"]}>{label}</span>
+      <span className={styles.label}>{label}</span>
       <Tooltip.Info
         label={reason ?? downloadStatusHelp(row, row.paused)}
         side="top"
@@ -154,7 +151,7 @@ function ProgressRing({ value }: { value: number }) {
       aria-hidden
     >
       <circle
-        className={styles["progress-ring-track"]}
+        className={styles.track}
         cx="8"
         cy="8"
         r="6"
@@ -162,7 +159,7 @@ function ProgressRing({ value }: { value: number }) {
         strokeWidth="2"
       />
       <circle
-        className={styles["progress-ring-value"]}
+        className={styles.value}
         cx="8"
         cy="8"
         r="6"
@@ -262,7 +259,7 @@ function RemainingCell({ row }: { row: DownloadViewRow }) {
       value={
         seconds == null || !Number.isFinite(seconds)
           ? EMPTY_METRIC
-          : formatDuration(seconds * 1_000)
+          : formatDuration(seconds)
       }
     />
   );
@@ -279,7 +276,11 @@ function ElapsedCell({ row }: { row: DownloadViewRow }) {
   const running = row.status === "running" && row.activity?.state === "running";
   const now = useDownloadClock(Boolean(running));
   const ms = elapsedMs(row, now);
-  return <MetricCell value={ms == null ? EMPTY_METRIC : formatDuration(ms)} />;
+  return (
+    <MetricCell
+      value={ms == null ? EMPTY_METRIC : formatDuration(ms / 1_000)}
+    />
+  );
 }
 
 function activeTransfer(row: DownloadViewRow) {

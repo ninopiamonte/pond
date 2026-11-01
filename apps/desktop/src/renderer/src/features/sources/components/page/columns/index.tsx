@@ -78,7 +78,7 @@ function StatusMark({ row }: { row: SourceTableRow }) {
       <span className={styles.mark} data-status={row.statusId}>
         <StatusGlyph status={row.statusId} />
       </span>
-      <span className={styles["status-label"]}>{row.statusLabel}</span>
+      <span className={styles.label}>{row.statusLabel}</span>
     </span>
   );
 }
@@ -107,7 +107,7 @@ export const sourcesColumns: TableColumn<SourceTableRow>[] = [
     width: "minmax(200px, 1fr)",
     reorderable: true,
     cell: (row) => (
-      <span className={styles.name}>
+      <span className={styles.name} title={row.name}>
         <span className={styles["name-label"]}>{row.name}</span>
         {row.importRange ? (
           <span className={styles["name-meta"]} title={row.importRange}>

@@ -96,17 +96,6 @@ export const generalSection = defineCustomSection({
           render: () => <SystemPreferences />,
         },
         {
-          control: "select",
-          key: "displayColorSpace",
-          title: "Display Color Space",
-          description: "Color space for the viewer.",
-          options: [
-            { value: "auto", label: "Automatic" },
-            { value: "srgb", label: "sRGB" },
-            { value: "display-p3", label: "Display P3" },
-          ],
-        },
-        {
           control: "switch",
           key: "hardwareAcceleration",
           title: "Hardware Acceleration",
@@ -275,7 +264,8 @@ export const generalSection = defineCustomSection({
               control: "switch",
               key: "autoInstall",
               title: "Automatic Updates",
-              description: "Download in the background. Apply on next launch.",
+              description:
+                "Download updates in the background and install them when Pond quits.",
               apply: () => runApply("updates.applyPrefs"),
             },
             {
@@ -283,6 +273,13 @@ export const generalSection = defineCustomSection({
               key: "check-now",
               title: "Check for Updates",
               render: () => <CheckNowRow />,
+            },
+            {
+              control: "custom",
+              key: "whats-new",
+              title: "What's New",
+              keywords: ["changelog", "release notes", "version"],
+              render: () => <WhatsNewRow />,
             },
           ]
         : [
