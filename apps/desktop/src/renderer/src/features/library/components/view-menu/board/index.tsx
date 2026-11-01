@@ -25,6 +25,7 @@ import { useView } from "@/features/library/hooks/use-view";
 import type { LayoutValue } from "@/features/library/lib/view-prefs";
 import {
   libraryChrome,
+  useLibraryNav,
   useSidebarOpen,
 } from "@/features/library/state/library-chrome";
 import {
@@ -358,7 +359,11 @@ function DisplaySection() {
 }
 
 function SortingSection() {
+  const nav = useLibraryNav();
   const { state, actions } = useView();
+  const locked = nav.kind === "recentlyAdded" || nav.kind === "random";
+
+  if (locked) return null;
 
   return (
     <Section title="Sorting">

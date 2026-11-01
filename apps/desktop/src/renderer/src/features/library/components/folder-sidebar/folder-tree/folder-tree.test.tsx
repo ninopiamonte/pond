@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveFolderPresentation } from "@/features/library/state/folder-presentation";
 import { folders } from "@/features/library/state/folders";
 import { libraryChrome } from "@/features/library/state/library-chrome";
-import { getViewState } from "@/features/library/state/view-store";
+import { getViewState, setSort } from "@/features/library/state/view-store";
 import {
   createFolderSidebarHarness,
   folder,
@@ -317,9 +317,11 @@ describe("folder sidebar tree", () => {
     await act(async () => harness.button("Recently Used").click());
     expect(router.state.location.pathname).toBe("/recents");
     expect(libraryChrome.getState().nav).toEqual({ kind: "recents" });
+    setSort({ key: "title", dir: "desc" });
     await act(async () => harness.button("Random").click());
     expect(router.state.location.pathname).toBe("/");
     expect(libraryChrome.getState().nav).toEqual({ kind: "random" });
+    expect(getViewState().sortKey).toBe("title");
   });
 
   it("opens folder customization in a dialog", async () => {

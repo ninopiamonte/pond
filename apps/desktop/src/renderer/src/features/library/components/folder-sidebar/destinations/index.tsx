@@ -48,7 +48,6 @@ import type { LibraryNav } from "@/features/library/state/library-chrome";
 import {
   reseedRandomSort,
   resetFilters,
-  setSort,
 } from "@/features/library/state/view-store";
 import {
   moveVisibleSidebarDestination,
@@ -369,7 +368,6 @@ export function LibraryDestinations({
               {...dragProps}
               onClick={() => {
                 resetFilters();
-                setSort({ key: "random", dir: "asc" });
                 reseedRandomSort();
                 selectLibraryNav({ kind: "random" });
               }}

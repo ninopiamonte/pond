@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLibrarySaveGap } from "@/features/library/components/layouts/save-gap";
+import { libraryChrome } from "@/features/library/state/library-chrome";
 import { libraryHeader } from "@/features/library/state/library-header";
 import {
   getViewState,
@@ -32,6 +33,7 @@ describe("view menu", () => {
 
   function reset() {
     libraryHeader.closePopover();
+    libraryChrome.setNav({ kind: "all" });
     setLayout("justified");
     setZoom(130);
     setLibrarySaveGap(16);
@@ -181,6 +183,19 @@ describe("view menu", () => {
     expect(getViewState().sortKey).toBe("title");
     expect(getViewState().sortDir).toBe("asc");
   });
+
+  it.each(["recentlyAdded", "random"] as const)(
+    "hides sorting controls in the %s view",
+    async (kind) => {
+      libraryChrome.setNav({ kind });
+      await open();
+      const titles = Array.from(document.querySelectorAll("section > h3")).map(
+        (node) => node.textContent,
+      );
+      expect(titles).not.toContain("Sorting");
+      expect(document.body.textContent).not.toContain("Sort By");
+    },
+  );
 
   it("toggles card details independently", async () => {
     await open();

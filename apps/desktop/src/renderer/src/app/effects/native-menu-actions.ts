@@ -326,9 +326,13 @@ export function handleNativeMenuAction(id: MenuActionId): boolean {
       return true;
     }
     case "view.random": {
-      const state = getViewState();
-      setSort({ key: "random", dir: state.sortDir });
+      const kind = libraryChrome.getState().nav.kind;
+      if (kind === "recentlyAdded") return true;
       reseedRandomSort();
+      if (kind !== "random") {
+        const state = getViewState();
+        setSort({ key: "random", dir: state.sortDir });
+      }
       return true;
     }
     case "view.subfolders.toggle": {

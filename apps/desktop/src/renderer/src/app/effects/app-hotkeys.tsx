@@ -249,12 +249,18 @@ export function AppHotkeys() {
       },
       {
         hotkey: bindingKeys(shortcuts, "view.sort-dir"),
-        callback: () => toggleSortDir(),
+        callback: () => {
+          const kind = libraryChrome.getState().nav.kind;
+          if (kind !== "recentlyAdded" && kind !== "random") toggleSortDir();
+        },
         options: { ignoreInputs: true },
       },
       {
         hotkey: bindingKeys(shortcuts, "view.sort-key"),
-        callback: () => cycleSortKey(),
+        callback: () => {
+          const kind = libraryChrome.getState().nav.kind;
+          if (kind !== "recentlyAdded" && kind !== "random") cycleSortKey();
+        },
         options: { ignoreInputs: true },
       },
       {

@@ -48,6 +48,7 @@ export function useNarrowedSaves(mode: SaveListMode, sourceFilter: string) {
   const folderId = nav.kind === "folder" ? nav.id : null;
   const searchEverywhere = searchScope === "all" && keywords.trim().length > 0;
   const recentlyAdded = !searchEverywhere && mode === "recentlyAdded";
+  const random = !searchEverywhere && nav.kind === "random";
   useEffect(() => {
     if (viewsReady)
       activateFolderPresentation(
@@ -60,10 +61,14 @@ export function useNarrowedSaves(mode: SaveListMode, sourceFilter: string) {
       query,
       keywords,
       keywordScopes: keywordScopesFromPrefs(searchPrefs.scopes),
-      sortKey: recentlyAdded ? "savedAt" : sortKey,
+      sortKey: random ? "random" : recentlyAdded ? "savedAt" : sortKey,
       randomSeed,
       orderFolderId: searchEverywhere ? undefined : (folderId ?? undefined),
-      sortDir: !recentlyAdded && sortDir === "asc" ? "asc" : "desc",
+      sortDir: random
+        ? "asc"
+        : !recentlyAdded && sortDir === "asc"
+          ? "asc"
+          : "desc",
       scope: {
         savedSince: recentlyAdded ? recentlyAddedSince() : undefined,
         deletedOnly: mode === "trash",
@@ -91,6 +96,7 @@ export function useNarrowedSaves(mode: SaveListMode, sourceFilter: string) {
       searchPrefs.scopes,
       searchEverywhere,
       recentlyAdded,
+      random,
       sortKey,
       randomSeed,
       folderId,
