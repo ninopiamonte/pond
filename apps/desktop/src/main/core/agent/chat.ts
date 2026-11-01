@@ -106,7 +106,9 @@ function replyRow(assembled: string): {
 
 export function stopMessage(chatId: string, requestId: string): OkResult {
   const run = active.get(chatId);
-  if (!run || run.requestId !== requestId)
+  const wildcard =
+    !requestId || requestId === "null" || requestId === "undefined";
+  if (!run || (!wildcard && run.requestId !== requestId))
     return { ok: false, error: "This reply already finished." };
   run.controller.abort();
   return { ok: true };
@@ -118,8 +120,13 @@ export async function sendMessage(
   onEvent?: (event: AssistantEvent) => void,
 ): Promise<AssistantSendResult> {
   const { chatId, requestId, content, provider } = input;
-  if (active.has(chatId))
-    return { chatId, error: "Wait for the current reply or stop it first." };
+  const existing = active.get(chatId);
+  if (existing) {
+    /** A stopped run that never settled must not block the next message forever. */
+    if (!existing.controller.signal.aborted)
+      return { chatId, error: "Wait for the current reply or stop it first." };
+    active.delete(chatId);
+  }
   const controller = new AbortController();
   active.set(chatId, { requestId, controller });
   const startedAt = performance.now();
@@ -446,8 +453,10 @@ ${personalizationContext}`.trim(),
     return { chatId, accepted, stopped, error };
   } finally {
     context?.finishPending();
-    active.delete(chatId);
-    if (fish) deps.setFishPresence(fish.id, null);
+    if (active.get(chatId)?.requestId === requestId) {
+      active.delete(chatId);
+      if (fish) deps.setFishPresence(fish.id, null);
+    }
   }
 }
 

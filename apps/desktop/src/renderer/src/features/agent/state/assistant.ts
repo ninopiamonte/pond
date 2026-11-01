@@ -499,8 +499,22 @@ export const assistant = {
     });
   },
   stop() {
-    cancelledRequest = store.state.requestId;
-    stopAssistant(store.state.chatId, store.state.requestId);
+    const { chatId, requestId } = store.state;
+    cancelledRequest = requestId;
+    const clear = () => {
+      if (store.state.requestId !== requestId) return;
+      patch({
+        sending: false,
+        requestId: null,
+        activity: "thinking",
+        steps: [],
+      });
+    };
+    void stopAssistant(chatId, requestId).then((result) => {
+      /** Let the stopped stream settle; clear the UI if the run is orphaned. */
+      if (result?.ok === false) clear();
+      else setTimeout(clear, 1_500);
+    });
   },
   async retry() {
     const sent = store.state.failed;
