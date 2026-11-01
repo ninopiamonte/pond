@@ -108,6 +108,14 @@ describe("mcpOperations", () => {
       vi.fn(),
     );
     expect(op?.inputSchema.parse({ anything: 1 })).toEqual({ anything: 1 });
+    expect(
+      JSON.stringify(
+        z.toJSONSchema(op?.inputSchema ?? z.object({}), {
+          io: "input",
+          unrepresentable: "any",
+        }),
+      ),
+    ).not.toContain("$ref");
   });
 
   it("executes through the manager", async () => {

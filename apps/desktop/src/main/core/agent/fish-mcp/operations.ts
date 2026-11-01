@@ -26,7 +26,8 @@ function convert(tool: McpTool): z.ZodType {
     z.toJSONSchema(schema, { io: "input", unrepresentable: "any" });
     return schema;
   } catch {
-    return z.record(z.string(), z.json());
+    /** `z.json()` is recursive, and Gemini rejects the $ref loop it produces. */
+    return z.record(z.string(), z.unknown());
   }
 }
 
