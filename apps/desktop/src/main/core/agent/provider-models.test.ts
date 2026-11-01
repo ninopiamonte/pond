@@ -87,6 +87,45 @@ describe("modelsFromProviderResponse", () => {
     ]);
   });
 
+  it("reads OpenCode Go input modalities for vision", () => {
+    const models = modelsFromProviderResponse("opencode-go", {
+      data: [
+        {
+          id: "gemini-4-argon",
+          name: "Gemini 4 Argon",
+          modalities: { input: ["text", "image/png", "video/mp4"] },
+          capabilities: { tools: { supported: true } },
+        },
+        {
+          id: "deepseek-v4-pro",
+          name: "DeepSeek V4 Pro",
+          modalities: { input: ["text"] },
+          capabilities: { tools: { supported: true } },
+        },
+      ],
+    });
+    expect(models.find((model) => model.id === "gemini-4-argon")).toMatchObject(
+      {
+        modelCapabilities: {
+          text: true,
+          vision: true,
+          audio: false,
+          tools: true,
+        },
+      },
+    );
+    expect(
+      models.find((model) => model.id === "deepseek-v4-pro"),
+    ).toMatchObject({
+      modelCapabilities: {
+        text: true,
+        vision: false,
+        audio: false,
+        tools: true,
+      },
+    });
+  });
+
   it("keeps every Ollama id the host reports", () => {
     const models = modelsFromProviderResponse("ollama", {
       data: [{ id: "llama3.2:latest" }, { id: "qwen2.5vl" }],

@@ -17,6 +17,7 @@ import {
   type AssistantSendResult,
   assistantMessages,
   assistantQuestion,
+  gatewayCreator,
 } from "../../../shared/assistant";
 import { joinMessages, splitMessages } from "../../../shared/assistant-text";
 import { IPC } from "../../../shared/constants";
@@ -288,18 +289,24 @@ export async function sendMessage(
     const catalog = await deps
       .loadModelCatalog()
       .catch(() => ({ models: [], fetchedAt: 0 }));
-    const modelMetadata =
-      model.local && hasImages
+    /**
+     * Providers outside the AI Gateway catalog (OpenCode Go) only expose model
+     * capabilities from their own /models endpoint. Without this, a Fish with a
+     * vision model override still fails the vision check.
+     */
+    const providerModels =
+      hasImages || (!model.local && gatewayCreator(agentProvider) === undefined)
         ? (
             await deps
               .listProviderModels(agentProvider)
               .catch(() => ({ ok: false, models: [] }))
-          ).models.find((entry) => entry.id === modelId)
-        : model.local
-          ? undefined
-          : catalogModelsForProvider(agentProvider, catalog.models, [
-              { id: modelId, name: displayName(modelId) },
-            ])[0];
+          ).models
+        : [];
+    const modelMetadata =
+      providerModels.find((entry) => entry.id === modelId) ??
+      catalogModelsForProvider(agentProvider, catalog.models, [
+        { id: modelId, name: displayName(modelId) },
+      ])[0];
     selectedModelHasVision = visionEnabled(modelMetadata);
     if (hasImages && !selectedModelHasVision)
       throw new Error("Choose a vision model in Settings Models.");

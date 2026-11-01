@@ -40,6 +40,8 @@ export function modelsFromProviderResponse(
           capabilities: raw.localCapabilities,
         })
       : { id, name };
+    if (!local && raw.modelCapabilities)
+      model.modelCapabilities = raw.modelCapabilities;
     models.push(model);
   }
   return models.sort((a, b) => a.name.localeCompare(b.name));
@@ -53,6 +55,7 @@ function idsFromResponse(
   name: string;
   sizeBytes?: number;
   localCapabilities?: DeclaredLocalModelCapabilities;
+  modelCapabilities?: ProviderModel["modelCapabilities"];
   outputModalities?: string[];
 }> {
   const stringField = z.string().catch("");
@@ -95,7 +98,9 @@ function idsFromResponse(
         text: z.boolean().optional(),
         vision: z.boolean().optional(),
         audio: z.boolean().optional(),
-        tools: z.boolean().optional(),
+        tools: z
+          .union([z.boolean(), z.object({ supported: z.boolean().optional() })])
+          .optional(),
         tool_use: z.boolean().optional(),
         trained_for_tool_use: z.boolean().optional(),
       }),
@@ -114,6 +119,10 @@ function idsFromResponse(
               size: byteSize,
               size_bytes: byteSize,
               capabilities: localCapabilities,
+              modalities: z
+                .object({ input: z.array(z.string()).catch([]) })
+                .optional()
+                .catch(undefined),
               architecture: z
                 .object({
                   output_modalities: z.array(z.string()).catch([]),
@@ -131,22 +140,47 @@ function idsFromResponse(
     ? parsed.data.data.flatMap((row) => {
         if (!row?.id) return [];
         const capabilities = row.capabilities;
+        const toolSupport =
+          capabilities && !Array.isArray(capabilities)
+            ? capabilities.tools
+            : undefined;
+        const toolsSupported =
+          typeof toolSupport === "object"
+            ? toolSupport.supported === true
+            : toolSupport === true;
         const localCapabilities =
           capabilities && !Array.isArray(capabilities)
             ? {
                 text: capabilities.text,
                 vision: capabilities.vision,
                 audio: capabilities.audio,
-                tools: capabilities.tools || capabilities.tool_use,
+                tools:
+                  typeof toolSupport === "boolean"
+                    ? toolSupport
+                    : capabilities.tool_use,
                 trainedForToolUse: capabilities.trained_for_tool_use,
               }
             : capabilities;
+        const inputModalities = row.modalities?.input;
+        const modelCapabilities = inputModalities
+          ? {
+              text: true,
+              vision: inputModalities.some(
+                (kind) => kind === "image" || kind.startsWith("image/"),
+              ),
+              audio: inputModalities.some(
+                (kind) => kind === "audio" || kind.startsWith("audio/"),
+              ),
+              tools: toolsSupported,
+            }
+          : undefined;
         return [
           {
             id: row.id,
             name: row.display_name || row.name,
             sizeBytes: row.size_bytes ?? row.size,
             localCapabilities,
+            modelCapabilities,
             outputModalities: row.architecture?.output_modalities,
           },
         ];
