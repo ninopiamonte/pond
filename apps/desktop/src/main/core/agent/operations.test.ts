@@ -93,6 +93,12 @@ it("discovers paginated capabilities and their original input schemas", async ()
   });
 });
 
+it("keeps the run tool schema free of recursive refs", () => {
+  const { tool } = fixture();
+  const schema = z.toJSONSchema(tool("runPondOperation").schema);
+  expect(JSON.stringify(schema)).not.toContain("$ref");
+});
+
 it("runs reads and proposes changes without executing them", async () => {
   const { tool, execute, propose } = fixture();
   expect(

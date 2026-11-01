@@ -113,7 +113,11 @@ export function summarizeOperationResult(result: JsonValue): JsonValue {
 }
 
 const runInput = describeInput.extend({
-  arguments: z.record(z.string(), z.json()).default({}),
+  /**
+   * Arbitrary operation arguments. `z.json()` emits a recursive $ref loop that
+   * Gemini rejects; the operation's own schema validates these values later.
+   */
+  arguments: z.record(z.string(), z.unknown()).default({}),
   reason: z
     .string()
     .trim()
@@ -213,7 +217,7 @@ export function pondOperationTools(
         operation.inputSchema.parse(parsed.arguments);
         const request = {
           operation: operation.name,
-          arguments: parsed.arguments,
+          arguments: parsed.arguments as JsonObject,
           libraryId: origin,
         };
         if (operation.access === "review") {
