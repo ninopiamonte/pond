@@ -68,6 +68,12 @@ xattr -dr com.apple.quarantine "$INSTALLED" 2>/dev/null || true
 
 open -a "$INSTALLED"
 
+# Keep only the three newest library snapshots.
+backups=("$HOME"/Pond\ Backups/*(/N))
+if (( ${#backups[@]} > 3 )); then
+  rm -rf -- "${backups[@]:0:${#backups[@]}-3}"
+fi
+
 echo
 echo "Installed. Your Library is untouched at $LIBRARY"
 echo "Backup: $BACKUP_ROOT"

@@ -64,11 +64,7 @@ export function useNarrowedSaves(mode: SaveListMode, sourceFilter: string) {
       sortKey: random ? "random" : recentlyAdded ? "savedAt" : sortKey,
       randomSeed,
       orderFolderId: searchEverywhere ? undefined : (folderId ?? undefined),
-      sortDir: random
-        ? "asc"
-        : !recentlyAdded && sortDir === "asc"
-          ? "asc"
-          : "desc",
+      sortDir: random ? "asc" : sortDir === "asc" ? "asc" : "desc",
       scope: {
         savedSince: recentlyAdded ? recentlyAddedSince() : undefined,
         deletedOnly: mode === "trash",

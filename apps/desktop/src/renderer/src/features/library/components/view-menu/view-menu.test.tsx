@@ -184,18 +184,31 @@ describe("view menu", () => {
     expect(getViewState().sortDir).toBe("asc");
   });
 
-  it.each(["recentlyAdded", "random"] as const)(
-    "hides sorting controls in the %s view",
-    async (kind) => {
-      libraryChrome.setNav({ kind });
-      await open();
-      const titles = Array.from(document.querySelectorAll("section > h3")).map(
-        (node) => node.textContent,
-      );
-      expect(titles).not.toContain("Sorting");
-      expect(document.body.textContent).not.toContain("Sort By");
-    },
-  );
+  it("keeps only the direction control in Recently Added", async () => {
+    libraryChrome.setNav({ kind: "recentlyAdded" });
+    await open();
+    const titles = Array.from(document.querySelectorAll("section > h3")).map(
+      (node) => node.textContent,
+    );
+    expect(titles).toContain("Sorting");
+    expect(document.body.textContent).not.toContain("Sort By");
+    expect(
+      document.querySelector('button[aria-label="Ascending"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector('button[aria-label="Descending"]'),
+    ).not.toBeNull();
+  });
+
+  it("hides sorting in the Random view", async () => {
+    libraryChrome.setNav({ kind: "random" });
+    await open();
+    const titles = Array.from(document.querySelectorAll("section > h3")).map(
+      (node) => node.textContent,
+    );
+    expect(titles).not.toContain("Sorting");
+    expect(document.body.textContent).not.toContain("Sort By");
+  });
 
   it("toggles card details independently", async () => {
     await open();

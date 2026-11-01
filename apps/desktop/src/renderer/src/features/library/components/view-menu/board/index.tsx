@@ -361,9 +361,9 @@ function DisplaySection() {
 function SortingSection() {
   const nav = useLibraryNav();
   const { state, actions } = useView();
-  const locked = nav.kind === "recentlyAdded" || nav.kind === "random";
+  const directionOnly = nav.kind === "recentlyAdded";
 
-  if (locked) return null;
+  if (nav.kind === "random") return null;
 
   return (
     <Section title="Sorting">
@@ -375,12 +375,14 @@ function SortingSection() {
           if (dir) actions.setSort({ key: state.sort.key, dir });
         }}
       />
-      <SelectProperty
-        label="Sort"
-        items={SORT_OPTIONS}
-        value={state.sort.key}
-        onValueChange={(key) => actions.setSort({ key, dir: state.sort.dir })}
-      />
+      {directionOnly ? null : (
+        <SelectProperty
+          label="Sort"
+          items={SORT_OPTIONS}
+          value={state.sort.key}
+          onValueChange={(key) => actions.setSort({ key, dir: state.sort.dir })}
+        />
+      )}
     </Section>
   );
 }

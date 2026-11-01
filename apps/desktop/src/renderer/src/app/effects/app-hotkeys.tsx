@@ -250,8 +250,7 @@ export function AppHotkeys() {
       {
         hotkey: bindingKeys(shortcuts, "view.sort-dir"),
         callback: () => {
-          const kind = libraryChrome.getState().nav.kind;
-          if (kind !== "recentlyAdded" && kind !== "random") toggleSortDir();
+          if (libraryChrome.getState().nav.kind !== "random") toggleSortDir();
         },
         options: { ignoreInputs: true },
       },
