@@ -13,6 +13,7 @@ import {
   purgeSave,
   setSaveTags,
 } from "@/features/saves/lib/mutate";
+import { leaveSaveDetailIfShowing } from "@/features/saves/lib/save-nav";
 import { pool } from "@/features/saves/state/pool";
 import type { Save, SaveFile } from "@/features/saves/types";
 import { mergeUniqueTags, tagClipboard } from "@/features/tags";
@@ -64,6 +65,8 @@ async function toggleTrash(save: Save): Promise<void> {
 export async function trashSave(save: Save): Promise<void> {
   if (save.deletedAt) return;
   await toggleTrash(save);
+  leaveSaveDetailIfShowing([save.id]);
+  notify({ id: "save-trash", title: "Moved to Trash" });
 }
 
 export async function untrashSave(save: Save): Promise<void> {
@@ -145,6 +148,8 @@ export function openTagPicker(): void {
 
 export async function purgeForever(save: Save): Promise<void> {
   await purgeSave(save.id);
+  leaveSaveDetailIfShowing([save.id]);
+  notify({ id: "save-delete", title: "Deleted" });
 }
 
 export async function openDefaultApp(

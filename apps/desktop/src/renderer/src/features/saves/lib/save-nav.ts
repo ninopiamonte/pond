@@ -50,6 +50,15 @@ export function closeSave(): void {
   void reveal?.();
 }
 
+/** Returns to the list behind a Save that was just removed, without trying to reveal it. */
+export function leaveSaveDetailIfShowing(ids: readonly string[]): void {
+  const router = getAppRouter();
+  if (!router) return;
+  const current = saveIdFromPath(router.state.location.pathname);
+  if (!current || !ids.includes(current)) return;
+  router.history.push(getLastListPath());
+}
+
 export function syncPrimaryFromPath(pathname: string): void {
   const id = saveIdFromPath(pathname);
   const primary = id ?? selection.getCursor();

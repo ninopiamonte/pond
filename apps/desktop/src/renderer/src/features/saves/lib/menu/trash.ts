@@ -1,6 +1,7 @@
 import { IconTrash, IconTrashXmark, IconUndo } from "@pond/icons";
 import type { MenuItemSpec } from "@pond/ui";
-import { purgeSave, trashSave, untrashSave } from "@/features/saves/lib/mutate";
+import { purgeForever, trashSave } from "@/features/saves/lib/actions";
+import { untrashSave } from "@/features/saves/lib/mutate";
 import {
   deleteSelectionForever,
   restoreSelection,
@@ -36,7 +37,7 @@ export function buildTrashItems({
           shortcut: shortcutGlyphs("save.delete-forever"),
           onClick: () => {
             if (batch) void deleteSelectionForever(ids);
-            else void purgeSave(save.id);
+            else void purgeForever(save);
           },
         },
       ]
@@ -55,7 +56,7 @@ export function buildTrashItems({
               void tumbleToTrash(liveIds).then(() => trashSelection(liveIds));
               return;
             }
-            void tumbleToTrash([save.id]).then(() => trashSave(save.id));
+            void tumbleToTrash([save.id]).then(() => trashSave(save));
           },
         },
       ];

@@ -9,6 +9,7 @@ import {
   untrashSaves,
 } from "@/features/saves/lib/mutate";
 import { REVERSE_SEARCH_ENGINES } from "@/features/saves/lib/reverse-image-search";
+import { leaveSaveDetailIfShowing } from "@/features/saves/lib/save-nav";
 import { pool } from "@/features/saves/state/pool";
 import { selection } from "@/features/saves/state/selection";
 import type { Save } from "@/features/saves/types";
@@ -101,6 +102,14 @@ export async function trashSelection(ids: readonly string[]): Promise<void> {
   if (ids.length === 0) return;
   await trashSaves([...ids]);
   selection.clear();
+  leaveSaveDetailIfShowing(ids);
+  notify({
+    id: "save-trash",
+    title:
+      ids.length === 1
+        ? "Moved to Trash"
+        : `Moved ${ids.length} Saves to Trash`,
+  });
 }
 
 export async function restoreSelection(ids: readonly string[]): Promise<void> {
@@ -115,6 +124,11 @@ export async function deleteSelectionForever(
   if (ids.length === 0) return;
   await purgeSaves([...ids]);
   selection.clear();
+  leaveSaveDetailIfShowing(ids);
+  notify({
+    id: "save-delete",
+    title: ids.length === 1 ? "Deleted" : `Deleted ${ids.length} Saves`,
+  });
 }
 
 export async function addTagsToSelection(
