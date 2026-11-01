@@ -501,6 +501,11 @@ export const assistant = {
   stop() {
     const { chatId, requestId } = store.state;
     cancelledRequest = requestId;
+    if (chatId) {
+      try {
+        pondChatSession(chatId).stop();
+      } catch {}
+    }
     const clear = () => {
       if (store.state.requestId !== requestId) return;
       patch({

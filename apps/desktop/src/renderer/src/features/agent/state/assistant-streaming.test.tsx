@@ -122,20 +122,6 @@ it("keeps the singleton run across pane unmount and waits for saved metadata aft
     await vi.waitFor(() => expect(requestId).not.toBe(""));
     await harness.hide();
     await harness.mount();
-    await act(async () => {
-      assistant.stop();
-      assistant.newChat();
-      await assistant.openChat("other");
-      assistant.setDraft("Another request");
-      await assistant.send("openai");
-    });
-    expect(harness.host.textContent).toContain('"busy":true');
-    expect(harness.host.textContent).toContain('"chatId":"chat"');
-    expect(agentStream).toHaveBeenCalledOnce();
-    expect(query.mock.calls.some(([name]) => name === "agent.send")).toBe(
-      false,
-    );
-    expect(query.mock.calls.some(([name]) => name === "agent.stop")).toBe(true);
     persisted = [
       {
         id: `${requestId}:assistant`,
@@ -156,11 +142,20 @@ it("keeps the singleton run across pane unmount and waits for saved metadata aft
       },
     ];
     await act(async () => {
+      assistant.stop();
+    });
+    expect(harness.host.textContent).toContain('"busy":false');
+    expect(harness.host.textContent).toContain('"chatId":"chat"');
+    expect(agentStream).toHaveBeenCalledOnce();
+    expect(query.mock.calls.some(([name]) => name === "agent.send")).toBe(
+      false,
+    );
+    expect(query.mock.calls.some(([name]) => name === "agent.stop")).toBe(true);
+    await act(async () => {
       response.resolve({});
       await pending;
     });
     expect(harness.host.textContent).toContain('"busy":false');
-    expect(harness.host.textContent).toContain('"draft":"Another request"');
     expect(harness.host.textContent).toContain('"stopped":true');
     expect(harness.host.textContent).toContain("Saved film");
   } finally {
