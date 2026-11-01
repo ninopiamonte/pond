@@ -1,5 +1,6 @@
 import {
   IconArrowRotateClockwise,
+  IconArrowUpRight,
   IconBan,
   IconCircleXmarkFill,
   IconCopy,
@@ -79,6 +80,14 @@ export function buildDownloadMenuItems(
       onClick: () => void skipDownloadRows(rows),
     },
     { type: "separator" },
+    {
+      label: "Open Link",
+      icon: <IconArrowUpRight />,
+      hidden: !url,
+      onClick: () => {
+        if (url) void window.pond.openExternal(url);
+      },
+    },
     {
       label: "Copy Link",
       icon: <IconLink2 />,

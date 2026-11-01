@@ -42,6 +42,7 @@ it("keeps download actions in the row context menu", () => {
     "Retry Download",
     "Cancel Download",
     "Skip Download",
+    "Open Link",
     "Copy Link",
     "Copy Error",
     "Move to Trash",
@@ -55,6 +56,7 @@ it("keeps download actions in the row context menu", () => {
     false,
     false,
     false,
+    false,
   ]);
 
   const running = visible([row("running")]);
@@ -62,11 +64,20 @@ it("keeps download actions in the row context menu", () => {
     "Retry Download",
     "Cancel Download",
     "Skip Download",
+    "Open Link",
     "Copy Link",
     "Move to Trash",
     "Clear Selection",
   ]);
-  expect(disabled(running)).toEqual([true, false, false, false, false, false]);
+  expect(disabled(running)).toEqual([
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+  ]);
 });
 
 it("retries downloads that ran out of attempts but not canceled ones", () => {
