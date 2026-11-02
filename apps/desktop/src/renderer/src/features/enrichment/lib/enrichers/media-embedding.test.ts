@@ -103,6 +103,16 @@ describe("media embedding enricher", () => {
     ).toBe(false);
   });
 
+  it("waits for a video file before indexing a video Save", () => {
+    const enricher = createMediaEmbeddingEnricher(dependencies());
+    const posterOnly = save("video", "poster.jpg", "image/jpeg");
+    posterOnly.files = posterOnly.files.map((file) => ({
+      ...file,
+      kind: "poster",
+    }));
+    expect(enricher.eligible(posterOnly)).toBe(false);
+  });
+
   it("decodes bounded mono audio and persists one vector", async () => {
     const decodeAudio = vi.fn(async () => new Float32Array([0.25]));
     const persist = vi.fn(

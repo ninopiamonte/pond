@@ -84,7 +84,7 @@ function mediaUrl(save: Save, kind: EmbeddableMedia): string | null {
   if (kind === "image") return representativeImageUrl(save);
   if (kind === "video") {
     const unit = pickPrimaryUnit(save);
-    if (unit?.isVideo) return unit.url;
+    return unit?.isVideo ? unit.url : null;
   }
   const file = pickPrimaryFile(save);
   return file ? buildPondUrl(save.id, file) : null;
@@ -157,7 +157,9 @@ export function createMediaEmbeddingEnricher(
     enabled: (prefs) => prefs?.ai?.enableClip === true,
     eligible(save: Save) {
       if (save.status !== "complete" || save.deletedAt != null) return false;
-      if (!mediaKind(save)) return false;
+      const kind = mediaKind(save);
+      /** A video Save without its video file has only a poster; wait for the download. */
+      if (!kind || !mediaUrl(save, kind)) return false;
       return save.clipModel !== mediaEmbeddingVersion();
     },
     async run(save: Save) {
