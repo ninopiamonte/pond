@@ -1,3 +1,12 @@
+/* The zoom pill owns the center of this bar; sit one gap above it. */
+.notice {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  max-width: calc(100% - 8px);
+  transform: translateX(-50%);
+}
+
 .root {
   gap: 4px;
 }
@@ -7,9 +16,4 @@
   font-size: var(--ds-text-sm);
   color: var(--ds-gray-11);
   white-space: nowrap;
-}
-
-/* Sits above the zoom controls, which share the bottom-center anchor. */
-.cluster {
-  margin-bottom: 48px;
 }
