@@ -25,6 +25,8 @@ const CHROMIUM_NMH_DIRS = [
   "Library/Application Support/Arc/User Data/NativeMessagingHosts",
   "Library/Application Support/Dia/User Data/NativeMessagingHosts",
   "Library/Application Support/Vivaldi/NativeMessagingHosts",
+  "Library/Application Support/Yab/Chromium/NativeMessagingHosts",
+  "Library/Application Support/Yab/NativeMessagingHosts",
 ] as const;
 
 const FIREFOX_NMH_TARGETS = [

@@ -79,6 +79,25 @@ describe("native host manifests", () => {
     ]);
   });
 
+  it("registers Yab's Chromium profile", async () => {
+    const writes: string[] = [];
+
+    await writeNativeHostManifests({
+      platform: "darwin",
+      hostPath: () => "/Applications/Pond.app/pond-native-host",
+      home: () => "/Users/test",
+      exists: (path) =>
+        posix(path) === "/Applications/Pond.app/pond-native-host" ||
+        posix(path) === "/Users/test/Library/Application Support/Yab/Chromium",
+      makeDirectory: () => {},
+      writeFile: (path) => writes.push(posix(path)),
+    });
+
+    expect(writes).toEqual([
+      "/Users/test/Library/Application Support/Yab/Chromium/NativeMessagingHosts/so.pond.host.json",
+    ]);
+  });
+
   it("registers Firefox before its support directory exists", async () => {
     const writes: string[] = [];
 
