@@ -5,7 +5,7 @@ import { MediaGrid } from "@/features/captures/components/tweet/card/media-grid"
 import { Metrics } from "@/features/captures/components/tweet/card/metrics";
 import { ParentPost } from "@/features/captures/components/tweet/card/parent";
 import { QuotedCard } from "@/features/captures/components/tweet/card/quoted-card";
-import type { TweetCardData } from "./lib/data";
+import type { TweetCardData, TweetCardPlayback } from "./lib/data";
 import styles from "./styles.module.css";
 
 type Scheme = "light" | "dark";
@@ -28,9 +28,11 @@ function formatTimestamp(iso: string): string | null {
 export function TweetCard({
   data,
   scheme = "light",
+  playback,
 }: {
   data: TweetCardData;
   scheme?: Scheme;
+  playback?: TweetCardPlayback;
 }) {
   const { author, text, media, metrics, quoted, card, publishedAt, isReply } =
     data;
@@ -50,7 +52,9 @@ export function TweetCard({
 
       {text ? <Body text={text} lang={data.lang} /> : null}
 
-      {media && media.length > 0 ? <MediaGrid media={media} /> : null}
+      {media && media.length > 0 ? (
+        <MediaGrid media={media} playback={playback} />
+      ) : null}
 
       {quoted ? <QuotedCard data={quoted} /> : null}
 

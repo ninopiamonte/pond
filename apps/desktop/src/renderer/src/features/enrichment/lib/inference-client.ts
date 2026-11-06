@@ -33,6 +33,8 @@ type RequestBody = DistributiveOmit<InferenceRequest, "id">;
 
 const EMBEDDING_AUDIO_SAMPLE_RATE = 16_000;
 const MAX_EMBEDDING_AUDIO_SECONDS = 30;
+/** A wedged worker must not hold the whole enrichment queue forever. */
+const INFERENCE_TIMEOUT_MS = 90_000;
 export const MAX_EMBEDDING_AUDIO_SAMPLES =
   EMBEDDING_AUDIO_SAMPLE_RATE * MAX_EMBEDDING_AUDIO_SECONDS;
 export const MAX_EMBEDDING_VIDEO_FRAMES = 32;
@@ -206,6 +208,8 @@ const ScoresSchema = z.array(z.number());
 const VectorSchema = z.instanceof(Float32Array);
 const VectorsSchema = z.array(VectorSchema);
 
+class InferenceTimeoutError extends Error {}
+
 function callWorker<T extends InferenceResult>(
   result: z.ZodType<T>,
   msg: RequestBody,
@@ -217,20 +221,36 @@ function callWorker<T extends InferenceResult>(
   if (!w) return Promise.reject(new Error("inference worker unavailable"));
   const id = nextId++;
   return new Promise<T>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      if (!pending.delete(id)) return;
+      console.warn(
+        "[inference] worker timed out; restarting on the main thread",
+      );
+      workerBroken = true;
+      workerEverStarted = false;
+      worker?.terminate();
+      worker = null;
+      reject(new InferenceTimeoutError("inference worker timed out"));
+    }, INFERENCE_TIMEOUT_MS);
     pending.set(id, {
       resolve: (value) => {
+        clearTimeout(timeout);
         try {
           resolve(result.parse(value));
         } catch (error) {
           reject(error);
         }
       },
-      reject,
+      reject: (error) => {
+        clearTimeout(timeout);
+        reject(error);
+      },
     });
     const request: InferenceRequest = { id, ...msg };
     try {
       w.postMessage(request, transfer);
     } catch (error) {
+      clearTimeout(timeout);
       pending.delete(id);
       scheduleIdleRelease();
       reject(error);
@@ -250,6 +270,7 @@ async function viaWorker<T>(
   try {
     return await run();
   } catch (err) {
+    if (err instanceof InferenceTimeoutError) return fallback();
     if (workerBroken && workerEverStarted) throw err;
     if (workerBroken) return fallback();
     throw err;

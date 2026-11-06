@@ -21,6 +21,7 @@ import { isSource } from "./sources";
 import { ViewerPrefsSchema } from "./viewer-prefs";
 
 export * from "./prefs.types";
+export { TWITTER_POST_WIDTH } from "./viewer-prefs";
 
 const lightThemeDefSchema = z
   .object({

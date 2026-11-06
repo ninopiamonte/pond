@@ -216,13 +216,15 @@ export const savesMutationQueries = {
     async (params): Promise<QueryResult<"saves.setEmbedding">> => {
       if (!params.id) return SAVE_NOT_FOUND;
       const db = await getDb();
-      await db
+      const updated = await db
         .update(saves)
         .set({
           embedding: params.embedding,
           embeddingModel: params.embeddingModel,
         })
-        .where(eq(saves.id, params.id));
+        .where(eq(saves.id, params.id))
+        .run();
+      if (updated.changes === 0) return SAVE_NOT_FOUND;
       const vector = parseJsonVector(params.embedding);
       if (vector) upsertVec(db.$raw, "text", params.id, vector);
       return { ok: true };

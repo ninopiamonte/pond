@@ -6,12 +6,14 @@ import {
   eq,
   inArray,
   isNull,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
 import type { FolderSummary } from "../../shared/folder-contracts";
 import type { Db } from "../database/client";
 import { getDb } from "../db";
+import { visibleSaveWhere } from "./library-query";
 
 export async function folderSummaries(
   parentId: string,
@@ -57,7 +59,7 @@ export async function queryFolderSummaries(
   const ids = children.map((folder) => folder.id);
   if (ids.length === 0) return [];
 
-  const directCounts = (status: "complete" | "ingesting") =>
+  const directCounts = (where: SQL | undefined) =>
     db
       .select({
         id: saveFolders.folderId,
@@ -66,17 +68,13 @@ export async function queryFolderSummaries(
       .from(saveFolders)
       .innerJoin(saves, eq(saveFolders.saveId, saves.id))
       .where(
-        and(
-          inArray(saveFolders.folderId, ids),
-          isNull(saves.deletedAt),
-          eq(saves.status, status),
-        ),
+        and(inArray(saveFolders.folderId, ids), isNull(saves.deletedAt), where),
       )
       .groupBy(saveFolders.folderId);
   const [saveCounts, downloadingCounts, childCounts, coverCandidates] =
     await Promise.all([
-      directCounts("complete"),
-      directCounts("ingesting"),
+      directCounts(visibleSaveWhere()),
+      directCounts(eq(saves.status, "ingesting")),
       db
         .select({ id: folders.parentId, value: count(folders.id) })
         .from(folders)
@@ -97,7 +95,7 @@ export async function queryFolderSummaries(
               join save_folders on save_folders.folder_id=folder_tree.folder_id
               join saves on saves.id=save_folders.save_id
               where saves.deleted_at is null
-                and saves.status='complete'
+                and ${visibleSaveWhere()}
               group by folder_tree.root_id,saves.id,saves.saved_at
             ),
             ranked(root_id,save_id,rank) as (

@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+export const TWITTER_POST_WIDTH = {
+  min: 600,
+  default: 720,
+  max: 1800,
+} as const;
+
 const ViewerActionSchema = z.enum([
   "none",
   "open",
@@ -30,6 +36,13 @@ export const ViewerPrefsSchema = z.object({
   hoverZoom: z.boolean().catch(false),
   gifAutoplay: z.boolean().catch(true),
   autoplayVideo: z.boolean().catch(true),
+  videoPostView: z.enum(["live", "screenshot"]).catch("live"),
+  twitterPostWidth: z
+    .number()
+    .int()
+    .min(TWITTER_POST_WIDTH.min)
+    .max(TWITTER_POST_WIDTH.max)
+    .catch(TWITTER_POST_WIDTH.default),
   hoverVideo: z.boolean().catch(true),
   rememberPlayback: z.boolean().catch(true),
   loopShortVideos: z.boolean().catch(true),

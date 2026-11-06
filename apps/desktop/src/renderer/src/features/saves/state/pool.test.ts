@@ -108,6 +108,52 @@ it("keeps tied update order and prepends strictly newer Saves", () => {
   expect(pool.snapshot()).toEqual([newest, ...incoming]);
 });
 
+it("keeps a full capture when a later slim row arrives", () => {
+  const base = pool.get("first");
+  if (!base) throw new Error("Missing fixture");
+  const full = {
+    capture: {
+      id: "first",
+      source: "twitter" as const,
+      url: "https://x.com/example/status/1",
+      author: { name: "Sophia", handle: "br1dgetqueen" },
+      media: [
+        { url: "https://video.twimg.com/video.mp4", type: "video" as const },
+      ],
+    },
+    extractorId: "twitter-bookmark-seed",
+    extractedAt: "2026-11-03T07:22:28.771Z",
+  };
+  const slim = {
+    ...full,
+    capture: {
+      ...full.capture,
+      author: { avatarUrl: "https://pbs.twimg.com/avatar.jpg" },
+    },
+  };
+
+  pool.upsert({ ...base, source: "twitter", rawJson: full });
+  pool.upsert({
+    ...base,
+    source: "twitter",
+    rawJson: slim,
+    title: "Updated",
+  });
+
+  expect(pool.get("first")?.rawJson?.capture.author?.handle).toBe(
+    "br1dgetqueen",
+  );
+  expect(pool.get("first")?.title).toBe("Updated");
+
+  pool.bulkUpsert([
+    { ...base, source: "twitter", rawJson: slim, title: "Bulk updated" },
+  ]);
+  expect(pool.get("first")?.rawJson?.capture.author?.handle).toBe(
+    "br1dgetqueen",
+  );
+  expect(pool.get("first")?.title).toBe("Bulk updated");
+});
+
 it("keeps single-delete behavior", () => {
   const revision = savesStore.state.revision;
   pool.delete("tie-a");

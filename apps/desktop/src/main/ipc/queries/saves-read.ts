@@ -22,7 +22,7 @@ import {
   queryActiveLibraryPage,
 } from "../../core/active-library-query";
 import { compileKeywordWhere } from "../../core/keyword-query";
-import { librarySortColumn } from "../../core/library-query";
+import { librarySortColumn, visibleSaveWhere } from "../../core/library-query";
 import { libraryRetrievalInput } from "../../core/library-retrieval";
 import { getPrefs } from "../../core/prefs";
 import { querySidebarCounts } from "../../core/sidebar-counts";
@@ -125,8 +125,7 @@ export const savesReadQueries = {
       .where(
         and(
           isNull(saves.deletedAt),
-          /** Match what the library shows: skipped and in-flight rows are not counted. */
-          sql`${saves.status} = 'complete'`,
+          visibleSaveWhere(),
           params.query ? buildWhere(params.query) : undefined,
         ),
       );

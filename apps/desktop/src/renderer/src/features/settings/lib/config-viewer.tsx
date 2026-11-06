@@ -1,3 +1,4 @@
+import { TWITTER_POST_WIDTH } from "@pond/schema";
 import { IS_MAC } from "@/shared/lib/platform";
 import { defineCustomSection, group } from "./engine-types";
 
@@ -191,6 +192,29 @@ export const viewerSection = defineCustomSection({
     group.prefs("viewer", {
       title: "Video",
       items: [
+        {
+          control: "select",
+          key: "videoPostView",
+          title: "Default X Video View",
+          description:
+            "Open the post with its video, or keep the saved screenshot.",
+          keywords: ["twitter", "x", "video", "post", "screenshot", "stream"],
+          options: [
+            { value: "live", label: "Live Post" },
+            { value: "screenshot", label: "Screenshot" },
+          ],
+        },
+        {
+          control: "range",
+          key: "twitterPostWidth",
+          title: "X Video Post Width",
+          description: "Drag the card's handle to adjust it too.",
+          keywords: ["twitter", "x", "video", "post", "width", "resize"],
+          min: TWITTER_POST_WIDTH.min,
+          max: TWITTER_POST_WIDTH.max,
+          step: 25,
+          suffix: "px",
+        },
         {
           control: "switch",
           key: "autoplayVideo",

@@ -28,6 +28,20 @@ function save(mediaType: Save["mediaType"], entry: SaveFile): Save {
 }
 
 describe("applyModeFilter expanded library formats", () => {
+  it("keeps a failed save visible once it has files", () => {
+    const input = {
+      ...save("image", file("image", "reference.jpg", "image/jpeg")),
+      status: "failed" as const,
+    };
+    expect(
+      applyModeFilter([input], {
+        mode: "library",
+        sourceFilter: "",
+        recentsOrder: null,
+      }),
+    ).toEqual([input]);
+  });
+
   it.each([
     ["audio", file("audio", "recording.mp3", "audio/mpeg")],
     ["document", file("document", "paper.pdf", "application/pdf")],

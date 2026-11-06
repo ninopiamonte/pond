@@ -55,7 +55,7 @@ export function applyModeFilter(
 
 function isVisibleInLibrary(save: Save): boolean {
   if (save.status === "complete") return true;
-  if (save.status !== "ingesting") return false;
+  if (save.status !== "ingesting" && save.status !== "failed") return false;
   if ((save.files?.length ?? 0) > 0) return true;
   return save.mediaType === "link" || save.mediaType === "text";
 }

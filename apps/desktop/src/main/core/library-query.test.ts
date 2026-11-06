@@ -83,7 +83,7 @@ describe.skipIf(!nativeAvailable())("authoritative library query", () => {
               pins,
             );
             expect(expected.ids).toHaveLength(
-              scope === "all" ? 1198 : scope === "empty" ? 0 : 599,
+              scope === "all" ? 1199 : scope === "empty" ? 0 : 600,
             );
             let page = await queryLibraryPage(db, "library", request, [], pins);
             const ids = [...page.ids];
@@ -206,7 +206,7 @@ describe.skipIf(!nativeAvailable())("authoritative library query", () => {
     expect(
       querySidebarCounts(db, [], ["0000", "0001", "0002", "missing"]),
     ).toMatchObject({
-      recentlyUsed: 1,
+      recentlyUsed: 2,
     });
   });
   it("counts and lists saves added in the last week", async () => {
@@ -217,13 +217,13 @@ describe.skipIf(!nativeAvailable())("authoritative library query", () => {
     `);
     const week = -recentlyAddedSince(0);
     const now = week + 1195;
-    expect(querySidebarCounts(db, [], [], now).recentlyAdded).toBe(3);
+    expect(querySidebarCounts(db, [], [], now).recentlyAdded).toBe(4);
     const result = await queryLibraryPage(db, "library", {
       query: EMPTY_QUERY,
       sortKey: "savedAt",
       scope: { savedSince: recentlyAddedSince(now) },
     });
-    expect(result.ids).toEqual(["1197", "1196", "1195"]);
+    expect(result.ids).toEqual(["1198", "1197", "1196", "1195"]);
   });
   it("summarizes direct child folders and picks the newest visual cover", async () => {
     const { db, sqlite } = setup();
@@ -278,23 +278,29 @@ describe.skipIf(!nativeAvailable())("authoritative library query", () => {
     expect(result.ids).toEqual(["0001"]);
     expect(result.total).toBe(1);
   });
-  it("excludes every ingesting save from library results", async () => {
+  it("keeps unfinished saves that already have a visible card", async () => {
     const { db, sqlite } = setup();
     sqlite.exec(`
       update saves set status='ingesting', files='[{"path":"partial.jpg"}]' where id='0001';
       update saves set status='ingesting', media_type='link' where id='0002';
       update saves set status='ingesting', media_type='text' where id='0003';
+      update saves set status='ingesting', media_type='image' where id='0004';
+      update saves set status='failed', files='[{"path":"partial.jpg"}]' where id='0005';
+      update saves set status='failed', media_type='image' where id='0006';
     `);
     const request = {
       query: EMPTY_QUERY,
-      scope: { saveIds: ["0000", "0001", "0002", "0003"] },
+      scope: {
+        saveIds: ["0000", "0001", "0002", "0003", "0004", "0005", "0006"],
+      },
     };
-    expect((await queryLibraryPage(db, "library", request)).ids).toEqual([
-      "0000",
-    ]);
-    expect((await queryLibraryIds(db, "library", request)).ids).toEqual([
-      "0000",
-    ]);
+    const expected = ["0005", "0003", "0002", "0001", "0000"];
+    expect((await queryLibraryPage(db, "library", request)).ids).toEqual(
+      expected,
+    );
+    expect((await queryLibraryIds(db, "library", request)).ids).toEqual(
+      expected,
+    );
   });
   it("pages every matching ID with stable ties, nulls last and exact totals", async () => {
     const { db, sqlite } = setup();

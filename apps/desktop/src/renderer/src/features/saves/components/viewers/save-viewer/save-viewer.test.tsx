@@ -1,4 +1,5 @@
 import { PrefsSchema } from "@pond/schema";
+import type { RawJson } from "@pond/schema/raw";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,6 +29,41 @@ function mixedSave(files: SaveFile[]): Save {
     savedAt: 0,
     createdAt: 0,
     deletedAt: null,
+  };
+}
+
+const LIVE_VIDEO_URL =
+  "https://video.twimg.com/amplify_video/2117011991944470529/vid/avc1/1024x576/yFig6wOVG04LhbEd.mp4?tag=29";
+
+function liveTwitterRawJson(): RawJson {
+  return {
+    capture: {
+      id: "2117012034860523796",
+      source: "twitter",
+      url: "https://x.com/br1dgetqueen/status/2117012034860523796",
+      title: "mood",
+      description: "mood https://t.co/lZntqIdg4v",
+      author: {
+        name: "Sophia",
+        handle: "br1dgetqueen",
+        avatarUrl: "https://pbs.twimg.com/profile_images/avatar.jpg",
+      },
+      publishedAt: "2026-11-01T21:52:55.000Z",
+      media: [
+        {
+          url: LIVE_VIDEO_URL,
+          type: "video",
+          posterUrl:
+            "https://pbs.twimg.com/amplify_video_thumb/2117011991944470529/img/poster.jpg",
+          width: 1024,
+          height: 576,
+          durationSec: 34.48,
+        },
+      ],
+      metrics: { likes: 3770, retweets: 953, bookmarks: 277 },
+    },
+    extractorId: "twitter-bookmark-seed",
+    extractedAt: "2026-11-03T07:22:28.771Z",
   };
 }
 
@@ -200,6 +236,40 @@ describe("SaveViewer", () => {
     await act(async () => root.render(<SaveViewer save={downloaded} />));
     expect(buttonByText(host, "Downloading")).toBeNull();
     expect(buttonByText(host, "Download Video")).toBeNull();
+  });
+
+  it("opens a saved X video as a live post instead of a screenshot", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const poster = file("poster-1.jpg", "poster", "image/jpeg");
+    const screenshot = file(
+      "tweet-light.png",
+      "tweet_screenshot_light",
+      "image/png",
+    );
+    const save: Save = {
+      ...mixedSave([poster, screenshot]),
+      id: "twitter-live",
+      source: "twitter",
+      mediaType: "video",
+      rawJson: liveTwitterRawJson(),
+    };
+    pool.upsert(save);
+
+    await act(async () => root.render(<SaveViewer save={save} />));
+
+    await vi.waitFor(() => {
+      if (!host.querySelector("video")) {
+        throw new Error("Missing live post");
+      }
+    });
+    expect(host.textContent).toContain("@br1dgetqueen");
+    expect(host.textContent).toContain("Streams from X");
+
+    const video = host.querySelector("video");
+    expect(video?.getAttribute("src")).toBe(LIVE_VIDEO_URL);
+    expect(video?.getAttribute("poster")).toContain("poster-1.jpg");
+    expect(video?.autoplay).toBe(true);
   });
 
   it("keeps zoom controls from covering the undownloaded video notice", async () => {

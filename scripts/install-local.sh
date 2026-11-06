@@ -12,6 +12,7 @@ set -euo pipefail
 
 APP_SOURCE="${1:-}"
 INSTALLED="/Applications/Pond.app"
+BACKUP_KEEP=1
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_ROOT="$HOME/Pond Backups/$STAMP"
 LIBRARY="$HOME/Pond"
@@ -58,6 +59,12 @@ if [[ -d "$INSTALLED" ]]; then
   mkdir -p "$HOME/Applications"
   rm -rf "$HOME/Applications/Pond-$OFFICIAL_VERSION.app"
   ditto "$INSTALLED" "$HOME/Applications/Pond-$OFFICIAL_VERSION.app"
+  # Keep only the build just set aside, so rollback stays one click away
+  # without piling up every old version.
+  for old in "$HOME"/Applications/Pond-*.app(/N); do
+    [[ "$old" == "$HOME/Applications/Pond-$OFFICIAL_VERSION.app" ]] && continue
+    rm -rf "$old"
+  done
   echo "Previous build kept at ~/Applications/Pond-$OFFICIAL_VERSION.app"
 fi
 
@@ -68,10 +75,10 @@ xattr -dr com.apple.quarantine "$INSTALLED" 2>/dev/null || true
 
 open -a "$INSTALLED"
 
-# Keep only the three newest library snapshots.
+# Keep only the newest library snapshot.
 backups=("$HOME"/Pond\ Backups/*(/N))
-if (( ${#backups[@]} > 3 )); then
-  rm -rf -- "${backups[@]:0:${#backups[@]}-3}"
+if (( ${#backups[@]} > BACKUP_KEEP )); then
+  rm -rf -- "${backups[@]:0:${#backups[@]}-BACKUP_KEEP}"
 fi
 
 echo

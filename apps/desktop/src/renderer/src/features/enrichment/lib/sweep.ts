@@ -4,6 +4,8 @@ import {
   enrichmentSuspended,
 } from "@shared/machine-pace";
 import pLimit from "p-limit";
+import { z } from "zod";
+import { clearEmbeddings } from "@/features/enrichment/state/embedding-store";
 import { enrichmentMonitor } from "@/features/enrichment/state/enrichment-monitor";
 import { onPoolDirty, pool, upsertSave } from "@/features/saves/pool";
 import type { Save } from "@/features/saves/types";
@@ -13,6 +15,7 @@ import {
   subscribeMachinePace,
 } from "@/shared/lib/machine-pace";
 import { getPrefsSnapshot, subscribePrefsSnapshot } from "@/shared/state/prefs";
+import { embeddingFixes } from "./embedding-reconcile";
 import { releaseIdleInferenceWorker } from "./inference-client";
 import { ENRICHERS, ENRICHERS_BY_ID } from "./registry";
 import type { Enricher } from "./types";
@@ -250,6 +253,48 @@ function scheduleScan(ids?: readonly string[]): void {
   }, 250);
 }
 
+const PersistedEmbeddingsSchema = z
+  .array(
+    z.object({
+      id: z.string(),
+      embeddingModel: z.string().nullable().catch(null),
+    }),
+  )
+  .catch([]);
+
+async function reconcileEmbeddingMarkers(): Promise<void> {
+  try {
+    const persisted = new Map(
+      PersistedEmbeddingsSchema.parse(
+        await window.pond.query("saves.embeddings", {}),
+      ).flatMap((row) =>
+        row.embeddingModel ? [[row.id, row.embeddingModel] as const] : [],
+      ),
+    );
+    const fixes = embeddingFixes(pool.snapshot(), persisted);
+    if (fixes.clear.length > 0) clearEmbeddings(fixes.clear);
+    for (const id of fixes.clear) {
+      const current = pool.get(id);
+      if (current?.embeddingModel) {
+        upsertSave({ ...current, embeddingModel: null });
+      }
+    }
+    for (const fix of fixes.restore) {
+      const current = pool.get(fix.id);
+      if (current && current.embeddingModel !== fix.model) {
+        upsertSave({ ...current, embeddingModel: fix.model });
+      }
+    }
+    if (fixes.clear.length > 0 || fixes.restore.length > 0) {
+      console.info(
+        `[enrichment] reconciled ${fixes.restore.length} restored and ${fixes.clear.length} cleared embedding markers`,
+      );
+    }
+  } catch (error) {
+    console.warn("[enrichment] embedding reconcile failed", error);
+  }
+}
+
 export function rescanEnrichment(ids?: readonly string[]): void {
   if (ids && ids.length > 0) {
     const scope = new Set(ids);
@@ -262,7 +307,7 @@ export function rescanEnrichment(ids?: readonly string[]): void {
   }
   failed.clear();
   publishActivity();
-  scheduleScan();
+  void reconcileEmbeddingMarkers().then(() => scheduleScan());
 }
 
 export function startEnrichmentSweep(): () => void {
@@ -277,7 +322,10 @@ export function startEnrichmentSweep(): () => void {
         ]
       : [],
   );
-  void Promise.all(hydrations).then(() => scheduleScan());
+  void Promise.all(hydrations).then(async () => {
+    await reconcileEmbeddingMarkers();
+    scheduleScan();
+  });
   const detachPrefs = subscribeMediaUnderstandingRefresh({
     getPrefs: getPrefsSnapshot,
     subscribe: subscribePrefsSnapshot,

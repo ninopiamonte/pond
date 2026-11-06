@@ -16,8 +16,10 @@ export async function ensureRawJson(id: string): Promise<void> {
     const res = RawJsonReplySchema.parse(
       await window.pond.query("saves.rawJson", { id }),
     );
+    /** The detail pane can ask before the pool has the row; retry once it arrives. */
+    if (!pool.get(id)) return;
     loaded.add(id);
-    if (pool.get(id)) patchSaveRawJson(id, res.rawJson ?? null);
+    patchSaveRawJson(id, res.rawJson ?? null);
   } catch {
   } finally {
     inflight.delete(id);

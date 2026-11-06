@@ -67,6 +67,23 @@ export function librarySortColumn(
   }
 }
 
+/**
+ * A Save with files already has a visible card, so an optional video download
+ * must not hide it from the Library while the task runs.
+ */
+export function visibleSaveWhere() {
+  return sql`(
+    ${saves.status} = 'complete'
+    or (
+      ${saves.status} in ('ingesting', 'failed')
+      and (
+        json_array_length(coalesce(${saves.files}, '[]')) > 0
+        or lower(coalesce(${saves.mediaType}, '')) in ('link', 'text')
+      )
+    )
+  )`;
+}
+
 export function libraryQueryWhere(
   request: LibraryQueryRequest,
   hiddenFolderIds: readonly string[] = [],
@@ -74,7 +91,7 @@ export function libraryQueryWhere(
   const scope = request.scope ?? {};
   return and(
     scope.deletedOnly ? isNotNull(saves.deletedAt) : isNull(saves.deletedAt),
-    scope.deletedOnly ? undefined : sql`${saves.status} = 'complete'`,
+    scope.deletedOnly ? undefined : visibleSaveWhere(),
     buildWhere(request.query),
     request.keywords?.trim()
       ? compileKeywordWhere(request.keywords, "all", request.keywordScopes)

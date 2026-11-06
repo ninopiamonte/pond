@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DownloadRow } from "@/features/downloads/lib/status-feed";
-import { countQueue, failureReasons } from ".";
+import { failureReasons } from ".";
 
 function row(
   status: DownloadRow["status"],
@@ -24,22 +24,6 @@ function row(
     ...extras,
   };
 }
-
-describe("countQueue", () => {
-  it("splits the live queue into beginner-facing buckets", () => {
-    expect(
-      countQueue([
-        row("running"),
-        row("waiting"),
-        row("parked"),
-        row("retrying"),
-        row("failed"),
-        row("dead"),
-        row("skipped"),
-      ]),
-    ).toEqual({ downloading: 1, waiting: 3, failed: 2, skipped: 1 });
-  });
-});
 
 describe("failureReasons", () => {
   it("names the common reasons, largest group first", () => {

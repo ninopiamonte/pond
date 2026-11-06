@@ -160,6 +160,10 @@ export function DownloadsPage() {
     () => live.filter((row) => row.skipReason === "since").length,
     [live],
   );
+  const hasFailures = useMemo(
+    () => live.some((row) => row.status === "failed" || row.status === "dead"),
+    [live],
+  );
   const tableFiltersActive = downloadFiltersActive(filters);
   const filtering = filters.q.trim() !== "" || tableFiltersActive;
   const showCompleted = showsCompletedDownloads(filters);
@@ -323,24 +327,26 @@ export function DownloadsPage() {
         </p>
       ) : null}
       <TransferJobsPanel search={filters.q} />
-      <div className={styles["queue-status"]}>
-        <DownloadQueueSummary rows={live} />
-        {skippedByScope > 0 ? (
-          <p className={styles["scope-notice"]} role="status">
-            {skippedByScope.toLocaleString()}{" "}
-            {skippedByScope === 1 ? "save was" : "saves were"} skipped by this
-            account's import range, not by a failure.{" "}
-            <Button
-              type="button"
-              size="xs"
-              variant="text"
-              onClick={() => void navigate({ to: "/sources" })}
-            >
-              Change import range
-            </Button>
-          </p>
-        ) : null}
-      </div>
+      {hasFailures || skippedByScope > 0 ? (
+        <div className={styles["queue-status"]}>
+          <DownloadQueueSummary rows={live} />
+          {skippedByScope > 0 ? (
+            <p className={styles["scope-notice"]} role="status">
+              {skippedByScope.toLocaleString()}{" "}
+              {skippedByScope === 1 ? "save was" : "saves were"} skipped by this
+              account's import range, not by a failure.{" "}
+              <Button
+                type="button"
+                size="xs"
+                variant="text"
+                onClick={() => void navigate({ to: "/sources" })}
+              >
+                Change import range
+              </Button>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <DownloadsView
         rows={rows}
         completed={visibleCompleted}

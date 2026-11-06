@@ -7,7 +7,13 @@ import type { Save } from "@/features/saves/types";
 import { notify } from "@/shared/lib/toast";
 import styles from "./styles.module.css";
 
-export function VideoDownload({ save }: { save: Save }) {
+export function VideoDownload({
+  save,
+  streaming = false,
+}: {
+  save: Save;
+  streaming?: boolean;
+}) {
   const [downloading, setDownloading] = useState(false);
   const url = isHttpUrl(save.url) ? save.url : null;
 
@@ -31,7 +37,9 @@ export function VideoDownload({ save }: { save: Save }) {
     <ChromePortal slot="bottom">
       <div className={styles.notice} data-placement="above-chrome">
         <ViewerHud.Pill className={styles.root} aria-label="Video download">
-          <span className={styles.label}>Video not downloaded</span>
+          <span className={styles.label}>
+            {streaming ? "Streams from X" : "Video not downloaded"}
+          </span>
           <Button
             size="sm"
             variant="primary"

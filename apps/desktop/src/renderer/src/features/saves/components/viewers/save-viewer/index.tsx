@@ -17,20 +17,24 @@ import {
   type MediaSlide,
   Slide,
 } from "@/features/saves/components/viewers/media-viewer/slide";
+import { TwitterPostViewer } from "@/features/saves/components/viewers/twitter-post-viewer";
 import type { ViewerNavigation } from "@/features/saves/components/viewers/viewer-toolbar-groups";
 import {
   type ChapterCue,
   chaptersForSave,
 } from "@/features/saves/lib/media/chapters-vtt";
+import { liveTwitterPost } from "@/features/saves/lib/media/live-twitter-post";
 import { needsVideoDownload } from "@/features/saves/lib/media/video-download";
 import {
   buildViewerItems,
   type ViewerItem,
 } from "@/features/saves/lib/media/viewer-item";
+import { ensureRawJson } from "@/features/saves/lib/raw-json";
 import { openSave } from "@/features/saves/lib/save-nav";
 import type { Save } from "@/features/saves/types";
 import { useResolvedTheme } from "@/shared/hooks/use-resolved-theme";
 import { bindingKeys, useShortcutBindings } from "@/shared/lib/shortcuts";
+import { usePrefs } from "@/shared/state/prefs";
 import { VideoDownload } from "./video-download";
 
 interface SaveViewerProps {
@@ -122,6 +126,28 @@ export function SaveViewer({
 }: SaveViewerProps) {
   const theme = useResolvedTheme();
   const shortcuts = useShortcutBindings();
+  const [viewerPrefs, , viewerPrefsLoaded] = usePrefs("viewer");
+  const live = useMemo(() => liveTwitterPost(save), [save]);
+  const liveKey = `${save.id}:${viewerPrefs.videoPostView}`;
+  const [failedLiveKey, setFailedLiveKey] = useState<string | null>(null);
+  const liveView =
+    viewerPrefsLoaded &&
+    viewerPrefs.videoPostView === "live" &&
+    live !== null &&
+    failedLiveKey !== liveKey;
+
+  useEffect(() => {
+    const capturedVideo = save.rawJson?.capture?.media?.some(
+      (media) => media.type === "video",
+    );
+    if (
+      save.source === "twitter" &&
+      (needsVideoDownload(save) || capturedVideo)
+    ) {
+      void ensureRawJson(save.id);
+    }
+  }, [save]);
+
   const items = useMemo(() => buildViewerItems(save, { theme }), [save, theme]);
   const chapters = useMemo(
     () =>
@@ -205,18 +231,35 @@ export function SaveViewer({
   );
 
   useEffect(() => {
-    onActiveFileIndexChange?.(activeItem?.fileIndex ?? null);
-  }, [activeItem?.fileIndex, onActiveFileIndexChange]);
+    onActiveFileIndexChange?.(
+      liveView ? (live?.posterIndex ?? null) : (activeItem?.fileIndex ?? null),
+    );
+  }, [
+    activeItem?.fileIndex,
+    live?.posterIndex,
+    liveView,
+    onActiveFileIndexChange,
+  ]);
 
   useEffect(() => {
     if (!navRef) return;
-    navRef.current = { step };
+    navRef.current = liveView ? { step: () => false } : { step };
     return () => {
       navRef.current = null;
     };
-  }, [navRef, step]);
+  }, [liveView, navRef, step]);
 
   const downloadable = needsVideoDownload(save);
+  if (liveView && live) {
+    return (
+      <TwitterPostViewer
+        save={save}
+        post={live}
+        showControls={showControls}
+        onUnavailable={() => setFailedLiveKey(liveKey)}
+      />
+    );
+  }
   if (!activeItem && !downloadable) return null;
 
   return (

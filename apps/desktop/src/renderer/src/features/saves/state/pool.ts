@@ -11,6 +11,22 @@ function savedAtMs(save: Save): number {
   return Number.isFinite(save.savedAt) ? save.savedAt : 0;
 }
 
+/** List rows carry a slim capture; keep the full one once a detail view has loaded it. */
+function hasFullCapture(rawJson: Save["rawJson"]): boolean {
+  return Boolean(rawJson?.capture?.author?.handle);
+}
+
+function withPreservedRawJson(prev: Save | undefined, next: Save): Save {
+  if (
+    !prev?.rawJson ||
+    !hasFullCapture(prev.rawJson) ||
+    hasFullCapture(next.rawJson)
+  ) {
+    return next;
+  }
+  return { ...next, rawJson: prev.rawJson };
+}
+
 function sortByRecency(list: Iterable<Save>): Save[] {
   return Array.from(list).sort((a, b) => savedAtMs(b) - savedAtMs(a));
 }
@@ -138,11 +154,12 @@ export function upsertSave(save: Save): void {
   savesStore.setState((s) => {
     const prev = s.byId.get(save.id);
     if (prev === save) return s;
+    const next = withPreservedRawJson(prev, save);
     dirty = true;
-    s.byId.set(save.id, save);
+    s.byId.set(save.id, next);
     const sorted =
-      prev && savedAtMs(prev) === savedAtMs(save)
-        ? s.sorted.map((row) => (row.id === save.id ? save : row))
+      prev && savedAtMs(prev) === savedAtMs(next)
+        ? s.sorted.map((row) => (row.id === next.id ? next : row))
         : sortByRecency(s.byId.values());
     return { byId: s.byId, sorted, revision: s.revision + 1 };
   });
@@ -152,9 +169,12 @@ export function upsertSave(save: Save): void {
 export function bulkUpsertSaves(list: ReadonlyArray<Save>): void {
   if (list.length === 0) return;
   savesStore.setState((s) => {
-    const skipSort = canSkipFullSort(list, s.byId, s.sorted);
-    const sorted = skipSort ? sortedAfterSkip(list, s.byId, s.sorted) : null;
-    for (const save of list) s.byId.set(save.id, save);
+    const next = list.map((save) =>
+      withPreservedRawJson(s.byId.get(save.id), save),
+    );
+    const skipSort = canSkipFullSort(next, s.byId, s.sorted);
+    const sorted = skipSort ? sortedAfterSkip(next, s.byId, s.sorted) : null;
+    for (const save of next) s.byId.set(save.id, save);
     return {
       byId: s.byId,
       sorted: sorted ?? sortByRecency(s.byId.values()),
