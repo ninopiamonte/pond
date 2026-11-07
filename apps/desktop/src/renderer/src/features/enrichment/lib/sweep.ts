@@ -297,9 +297,27 @@ function schedule(enricher: Enricher, save: Save): void {
 
 let mutationGeneration = 0;
 let lastFullScanGeneration = -1;
+let persistedEmbeddingModels = new Map<string, string>();
+
+/** Restores markers for rows hydrated after the last database reconcile. */
+function restorePersistedEmbeddingModels(): void {
+  let changed = false;
+  for (const save of pool.snapshot()) {
+    const model = persistedEmbeddingModels.get(save.id);
+    if (!model || save.embeddingModel === model) continue;
+    upsertSave({ ...save, embeddingModel: model });
+    for (const enricher of ["textEmbedding", "suggestedTags"]) {
+      const key = `${enricher}:${save.id}`;
+      if (inflight.delete(key)) changed = true;
+      if (failed.delete(key)) changed = true;
+    }
+  }
+  if (changed) publishActivity();
+}
 
 async function scan(ids?: readonly string[]): Promise<void> {
   if (suspended()) return;
+  restorePersistedEmbeddingModels();
   const prefs = getPrefsSnapshot();
   const scope = ids && ids.length > 0 ? new Set(ids) : null;
   let missingIds: ReadonlySet<string> = new Set(
@@ -379,8 +397,10 @@ async function reconcileEmbeddingMarkers(): Promise<void> {
         row.embeddingModel ? [[row.id, row.embeddingModel] as const] : [],
       ),
     );
+    persistedEmbeddingModels = persisted;
     const fixes = embeddingFixes(pool.snapshot(), persisted);
     if (fixes.clear.length > 0) clearEmbeddings(fixes.clear);
+    let activityChanged = false;
     for (const id of fixes.clear) {
       const current = pool.get(id);
       if (current?.embeddingModel) {
@@ -392,7 +412,13 @@ async function reconcileEmbeddingMarkers(): Promise<void> {
       if (current && current.embeddingModel !== fix.model) {
         upsertSave({ ...current, embeddingModel: fix.model });
       }
+      for (const enricher of ["textEmbedding", "suggestedTags"]) {
+        const key = `${enricher}:${fix.id}`;
+        if (inflight.delete(key)) activityChanged = true;
+        if (failed.delete(key)) activityChanged = true;
+      }
     }
+    if (activityChanged) publishActivity();
     if (fixes.clear.length > 0 || fixes.restore.length > 0) {
       console.info(
         `[enrichment] reconciled ${fixes.restore.length} restored and ${fixes.clear.length} cleared embedding markers`,
