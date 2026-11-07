@@ -53,22 +53,7 @@ if pgrep -f "/Applications/Pond.app/Contents/MacOS/Pond" >/dev/null; then
   done
 fi
 
-# 3. Keep the official build aside so you can go back.
-if [[ -d "$INSTALLED" ]]; then
-  OFFICIAL_VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$INSTALLED/Contents/Info.plist" 2>/dev/null || echo unknown)"
-  mkdir -p "$HOME/Applications"
-  rm -rf "$HOME/Applications/Pond-$OFFICIAL_VERSION.app"
-  ditto "$INSTALLED" "$HOME/Applications/Pond-$OFFICIAL_VERSION.app"
-  # Keep only the build just set aside, so rollback stays one click away
-  # without piling up every old version.
-  for old in "$HOME"/Applications/Pond-*.app(/N); do
-    [[ "$old" == "$HOME/Applications/Pond-$OFFICIAL_VERSION.app" ]] && continue
-    rm -rf "$old"
-  done
-  echo "Previous build kept at ~/Applications/Pond-$OFFICIAL_VERSION.app"
-fi
-
-# 4. Replace the bundle and drop the quarantine flag a fresh copy may carry.
+# 3. Replace the bundle and drop the quarantine flag a fresh copy may carry.
 rm -rf "$INSTALLED"
 ditto "$APP_SOURCE" "$INSTALLED"
 xattr -dr com.apple.quarantine "$INSTALLED" 2>/dev/null || true
