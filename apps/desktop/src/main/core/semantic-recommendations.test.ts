@@ -108,6 +108,74 @@ describe("relatedSavesWithStore", () => {
     expect(calls[0]?.limit).toBe(200);
   });
 
+  it("merges visual and text neighbors with 60/40 scoring", async () => {
+    const vector = validVector();
+    const store: RelatedSavesStore = {
+      source: async () => ({
+        vector,
+        model: "clip-model",
+        textVector: vector,
+        textModel: "text-model",
+        status: "complete",
+        deleted: false,
+      }),
+      neighbors: () => [
+        { id: "visual", distance: 0.1 },
+        { id: "both", distance: 0.2 },
+      ],
+      textNeighbors: () => [
+        { id: "both", distance: 0.1 },
+        { id: "text", distance: 0.3 },
+      ],
+      admissibleIds: async () => new Set(["visual", "both"]),
+      textAdmissibleIds: async () => new Set(["both", "text"]),
+      alreadyOrganizedIds: async () => new Set(),
+    };
+
+    const result = await relatedSavesWithStore(
+      store,
+      { id: "source", limit: 12 },
+      "clip-model",
+      "text-model",
+    );
+    expect(result.items.map((item) => item.id)).toEqual([
+      "both",
+      "visual",
+      "text",
+    ]);
+    expect(result.items[0]?.score).toBeCloseTo(0.84);
+    expect(result.items[1]?.score).toBeCloseTo(0.54);
+    expect(result.items[2]?.score).toBeCloseTo(0.28);
+  });
+
+  it("uses text alone when the save has no visual embedding", async () => {
+    const vector = validVector();
+    const store: RelatedSavesStore = {
+      source: async () => ({
+        textVector: vector,
+        textModel: "text-model",
+        status: "complete",
+        deleted: false,
+      }),
+      neighbors: () => [],
+      textNeighbors: () => [{ id: "related", distance: 0.1 }],
+      admissibleIds: async () => new Set(),
+      textAdmissibleIds: async () => new Set(["related"]),
+      alreadyOrganizedIds: async () => new Set(),
+    };
+
+    await expect(
+      relatedSavesWithStore(
+        store,
+        { id: "source", limit: 12 },
+        "clip-model",
+        "text-model",
+      ),
+    ).resolves.toEqual({
+      items: [{ id: "related", reason: "semantically-related", score: 0.9 }],
+    });
+  });
+
   it("does not search from malformed current-model vectors", async () => {
     const nonFinite = validVector();
     nonFinite[1] = Number.NaN;

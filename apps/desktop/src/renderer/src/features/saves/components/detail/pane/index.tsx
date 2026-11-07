@@ -5,6 +5,7 @@ import { mediaEmbeddingVersion } from "@shared/embeddings";
 import { useEffect, useMemo, useState } from "react";
 import {
   DISABLED_HINTS,
+  embedModelVersion,
   indexVisual,
   TASK_ENABLED,
   visualIndexTarget,
@@ -111,7 +112,9 @@ export function SaveInspector({
   });
   const complete = saves.length === ids.length;
   const single = ids.length === 1 ? saves[0] : undefined;
-  const indexed = single?.clipModel === mediaEmbeddingVersion();
+  const visualIndexed = single?.clipModel === mediaEmbeddingVersion();
+  const textIndexed = single?.embeddingModel === embedModelVersion();
+  const indexed = visualIndexed || textIndexed;
   const visualTarget = single ? visualIndexTarget(single) : null;
   const clipEnabled = TASK_ENABLED.clip(getPrefsSnapshot());
   const activeTab: InspectorTab = single ? tab : "details";
@@ -549,7 +552,24 @@ export function SaveInspector({
           <Tabs.Panel value="related" className={styles.panel}>
             <Pane.Body className={styles.scroll} data-scroll-fade="vertical">
               {indexed ? (
-                <RelatedSaves saveId={single.id} />
+                <>
+                  {!visualIndexed && visualTarget && clipEnabled ? (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="text"
+                      loading={indexing}
+                      disabled={indexing}
+                      onClick={() => void handleIndexVisual()}
+                    >
+                      {indexing
+                        ? `Indexing ${visualTarget.label}`
+                        : `Index ${visualTarget.label} for better matches`}
+                    </Button>
+                  ) : null}
+                  {indexError ? <p role="alert">{indexError}</p> : null}
+                  <RelatedSaves saveId={single.id} />
+                </>
               ) : (
                 <Empty.Root role="status">
                   <Empty.Title>Not indexed yet</Empty.Title>

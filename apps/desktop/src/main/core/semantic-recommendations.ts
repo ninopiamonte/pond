@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
   mediaEmbeddingVersion,
   normalizedEmbeddingVector,
+  textEmbeddingVersion,
 } from "../../shared/embeddings";
 import type { Db } from "../db";
 import { knnVec, parseJsonVector } from "./vec-index";
@@ -55,8 +56,10 @@ export function rankRecommendations(input: {
 const MAX_RELATED_SAVES = 100;
 
 interface RecommendationSource {
-  vector: number[];
-  model: string;
+  vector?: number[];
+  model?: string;
+  textVector?: number[];
+  textModel?: string;
   status: SaveStatus;
   deleted: boolean;
 }
@@ -67,12 +70,23 @@ export interface RelatedSavesStore {
     vector: number[],
     limit: number,
   ): Array<{ id: string; distance: number }>;
+  textNeighbors?(
+    vector: number[],
+    limit: number,
+  ): Array<{ id: string; distance: number }>;
   admissibleIds(ids: string[], model: string): Promise<ReadonlySet<string>>;
+  textAdmissibleIds?(
+    ids: string[],
+    model: string,
+  ): Promise<ReadonlySet<string>>;
   alreadyOrganizedIds(
     sourceId: string,
     candidateIds: string[],
   ): Promise<ReadonlySet<string>>;
 }
+
+const VISUAL_WEIGHT = 0.6;
+const TEXT_WEIGHT = 0.4;
 
 function isAdmissibleSourceVector(vector: number[]): boolean {
   try {
@@ -83,42 +97,95 @@ function isAdmissibleSourceVector(vector: number[]): boolean {
   }
 }
 
+interface SourceEmbedding {
+  kind: "clip" | "text";
+  vector: number[];
+  model: string;
+}
+
 export async function relatedSavesWithStore(
   store: RelatedSavesStore,
   input: { id: string; limit?: number },
   currentModel = mediaEmbeddingVersion(),
+  currentTextModel = textEmbeddingVersion(),
 ): Promise<{ items: RankedRecommendation[] }> {
   const limit = Math.min(
     Math.max(1, Math.floor(input.limit ?? 12)),
     MAX_RELATED_SAVES,
   );
   const source = await store.source(input.id);
-  if (
-    !source ||
-    source.deleted ||
-    source.status !== "complete" ||
-    source.model !== currentModel ||
-    !isAdmissibleSourceVector(source.vector)
-  ) {
+  if (!source || source.deleted || source.status !== "complete") {
     return { items: [] };
   }
 
-  const neighbors = store
-    .neighbors(source.vector, Math.max(limit * 8, 200))
-    .filter((candidate) => candidate.id !== input.id);
-  if (!neighbors.length) return { items: [] };
-  const candidateIds = neighbors.map((candidate) => candidate.id);
-  const [admissibleIds, alreadyOrganizedIds] = await Promise.all([
-    store.admissibleIds(candidateIds, source.model),
-    store.alreadyOrganizedIds(input.id, candidateIds),
-  ]);
+  const embeddings: SourceEmbedding[] = [];
+  if (
+    source.vector &&
+    source.model === currentModel &&
+    isAdmissibleSourceVector(source.vector)
+  ) {
+    embeddings.push({
+      kind: "clip",
+      vector: source.vector,
+      model: source.model,
+    });
+  }
+  if (
+    source.textVector &&
+    source.textModel === currentTextModel &&
+    isAdmissibleSourceVector(source.textVector)
+  ) {
+    embeddings.push({
+      kind: "text",
+      vector: source.textVector,
+      model: source.textModel,
+    });
+  }
+  if (embeddings.length === 0) return { items: [] };
+  const hybrid = embeddings.length === 2;
 
+  const candidates = new Map<string, number>();
+  const candidateIds = new Set<string>();
+  for (const embedding of embeddings) {
+    const neighbors =
+      embedding.kind === "clip"
+        ? store.neighbors(embedding.vector, Math.max(limit * 8, 200))
+        : (store.textNeighbors?.(embedding.vector, Math.max(limit * 8, 200)) ??
+          []);
+    const ids = neighbors
+      .map((candidate) => candidate.id)
+      .filter((id) => id !== input.id);
+    if (ids.length === 0) continue;
+    const admissible =
+      embedding.kind === "clip"
+        ? await store.admissibleIds(ids, embedding.model)
+        : ((await store.textAdmissibleIds?.(ids, embedding.model)) ??
+          new Set<string>());
+    for (const candidate of neighbors) {
+      if (candidate.id === input.id || !admissible.has(candidate.id)) continue;
+      candidateIds.add(candidate.id);
+      const weight = hybrid
+        ? embedding.kind === "clip"
+          ? VISUAL_WEIGHT
+          : TEXT_WEIGHT
+        : 1;
+      candidates.set(
+        candidate.id,
+        (candidates.get(candidate.id) ?? 0) + (1 - candidate.distance) * weight,
+      );
+    }
+  }
+  if (candidates.size === 0) return { items: [] };
+
+  const alreadyOrganizedIds = await store.alreadyOrganizedIds(input.id, [
+    ...candidateIds,
+  ]);
   return {
     items: rankRecommendations({
       sourceId: input.id,
-      semantic: neighbors.map((candidate) => ({
-        ...candidate,
-        admissible: admissibleIds.has(candidate.id),
+      semantic: [...candidates.entries()].map(([id, score]) => ({
+        id,
+        distance: 1 - score,
       })),
       alreadyOrganizedIds,
       limit,
@@ -133,23 +200,32 @@ function relatedSavesStore(db: Db): RelatedSavesStore {
         .select({
           clipEmbedding: saves.clipEmbedding,
           clipModel: saves.clipModel,
+          embedding: saves.embedding,
+          embeddingModel: saves.embeddingModel,
           deletedAt: saves.deletedAt,
           status: saves.status,
         })
         .from(saves)
         .where(eq(saves.id, id))
         .limit(1);
-      const vector = parseJsonVector(source?.clipEmbedding);
-      if (!source?.clipModel || !vector) return null;
+      if (!source) return null;
+      const vector = parseJsonVector(source.clipEmbedding) ?? undefined;
+      const textVector = parseJsonVector(source.embedding) ?? undefined;
+      if (!vector && !textVector) return null;
       return {
         vector,
-        model: source.clipModel,
+        model: source.clipModel ?? undefined,
+        textVector,
+        textModel: source.embeddingModel ?? undefined,
         status: source.status,
         deleted: source.deletedAt !== null,
       };
     },
     neighbors(vector, limit) {
       return knnVec(db.$raw, "clip", vector, limit);
+    },
+    textNeighbors(vector, limit) {
+      return knnVec(db.$raw, "text", vector, limit);
     },
     async admissibleIds(ids, model) {
       if (!ids.length) return new Set();
@@ -162,6 +238,21 @@ function relatedSavesStore(db: Db): RelatedSavesStore {
             isNull(saves.deletedAt),
             eq(saves.status, "complete"),
             eq(saves.clipModel, model),
+          ),
+        );
+      return new Set(rows.map((row) => row.id));
+    },
+    async textAdmissibleIds(ids, model) {
+      if (!ids.length) return new Set();
+      const rows = await db
+        .select({ id: saves.id })
+        .from(saves)
+        .where(
+          and(
+            inArray(saves.id, ids),
+            isNull(saves.deletedAt),
+            eq(saves.status, "complete"),
+            eq(saves.embeddingModel, model),
           ),
         );
       return new Set(rows.map((row) => row.id));

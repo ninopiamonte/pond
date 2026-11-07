@@ -1,4 +1,5 @@
 export { mediaImageEmbedding, mediaModelVersion } from "./lib/clip";
+export { embedModelVersion } from "./lib/embeddings";
 export { loadImage } from "./lib/image";
 export {
   autoTag,
