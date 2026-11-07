@@ -16,3 +16,8 @@ export {
   type TaskResult,
   type TaskScope,
 } from "./lib/tasks";
+export {
+  indexVisual,
+  type VisualIndexTarget,
+  visualIndexTarget,
+} from "./lib/visual-index";

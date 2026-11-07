@@ -3,7 +3,12 @@ import { sensitiveContentBand } from "@pond/schema/content-safety";
 import { Button, Empty, Pane, Tabs } from "@pond/ui";
 import { mediaEmbeddingVersion } from "@shared/embeddings";
 import { useEffect, useMemo, useState } from "react";
-import { DISABLED_HINTS, TASK_ENABLED } from "@/features/enrichment";
+import {
+  DISABLED_HINTS,
+  indexVisual,
+  TASK_ENABLED,
+  visualIndexTarget,
+} from "@/features/enrichment";
 import { ColorSwatch } from "@/features/saves/components/detail/color-swatch";
 import { SaveInfoSections } from "@/features/saves/components/detail/info-sections";
 import { KebabMenu } from "@/features/saves/components/detail/kebab";
@@ -97,6 +102,8 @@ export function SaveInspector({
   } | null>(null);
   const fileIndex = useSaveViewerFileIndex();
   const [tab, setTab] = useState<InspectorTab>("details");
+  const [indexing, setIndexing] = useState(false);
+  const [indexError, setIndexError] = useState<string | null>(null);
   const byId = new Map(available.map((save) => [save.id, save]));
   const saves = ids.flatMap((id) => {
     const save = byId.get(id);
@@ -105,6 +112,8 @@ export function SaveInspector({
   const complete = saves.length === ids.length;
   const single = ids.length === 1 ? saves[0] : undefined;
   const indexed = single?.clipModel === mediaEmbeddingVersion();
+  const visualTarget = single ? visualIndexTarget(single) : null;
+  const clipEnabled = TASK_ENABLED.clip(getPrefsSnapshot());
   const activeTab: InspectorTab = single ? tab : "details";
   const folderEntries = useMemo(() => folderOptions(folders), [folders]);
 
@@ -479,6 +488,20 @@ export function SaveInspector({
     </>
   );
 
+  async function handleIndexVisual(): Promise<void> {
+    if (!single) return;
+    setIndexing(true);
+    setIndexError(null);
+    try {
+      const result = await indexVisual(single.id);
+      if (!result.ok) setIndexError(result.message);
+    } catch {
+      setIndexError("Couldn't index this save.");
+    } finally {
+      setIndexing(false);
+    }
+  }
+
   return (
     <Tabs.Root
       render={
@@ -531,10 +554,26 @@ export function SaveInspector({
                 <Empty.Root role="status">
                   <Empty.Title>Not indexed yet</Empty.Title>
                   <Empty.Description>
-                    {TASK_ENABLED.clip(getPrefsSnapshot())
-                      ? "Related saves appear once Visual Similarity indexes this save."
+                    {clipEnabled
+                      ? (visualTarget?.description ??
+                        "This save has no image or video to index.")
                       : DISABLED_HINTS.clip}
                   </Empty.Description>
+                  {clipEnabled && visualTarget ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      loading={indexing}
+                      disabled={indexing}
+                      onClick={() => void handleIndexVisual()}
+                    >
+                      {indexing
+                        ? `Indexing ${visualTarget.label}`
+                        : `Index ${visualTarget.label}`}
+                    </Button>
+                  ) : null}
+                  {indexError ? <p role="alert">{indexError}</p> : null}
                 </Empty.Root>
               )}
             </Pane.Body>
