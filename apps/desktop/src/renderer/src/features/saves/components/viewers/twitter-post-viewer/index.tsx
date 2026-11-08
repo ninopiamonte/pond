@@ -55,9 +55,6 @@ export function TwitterPostViewer({
     post.data.media?.findIndex(
       (media) => media.type === "video" && isPlayableVideoUrl(media.url),
     ) ?? -1;
-  const hasVideo =
-    post.data.media?.some((media) => media.type === "video") ?? false;
-  const streams = firstVideoIndex >= 0;
 
   useEffect(() => {
     if (
@@ -167,7 +164,7 @@ export function TwitterPostViewer({
           start={<ViewerSaveNav saveId={save.id} />}
         />
       </ChromePortal>
-      {hasVideo ? <VideoDownload save={save} streaming={streams} /> : null}
+      <VideoDownload save={save} streaming />
     </MediaViewerFrame>
   );
 }
