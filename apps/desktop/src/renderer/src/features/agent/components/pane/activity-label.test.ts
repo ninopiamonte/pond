@@ -28,6 +28,19 @@ it("follows tool starts, results, and the next action", () => {
   expect(currentActivityLabel("writing", steps)).toBe("Writing a response");
 });
 
+it("shows the result count once a search finishes", () => {
+  expect(
+    currentActivityLabel("thinking", [
+      {
+        id: "search",
+        label: "Search library",
+        status: "complete",
+        summary: "12 matches of 6,580 saves",
+      },
+    ]),
+  ).toBe("Looking through the results · 12 matches of 6,580 saves");
+});
+
 it("keeps reporting a running tool when a concurrent tool finishes", () => {
   expect(
     currentActivityLabel("thinking", [

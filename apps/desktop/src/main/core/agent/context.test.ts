@@ -205,6 +205,7 @@ it("gates image description with the current model's vision capability", async (
   const describeSaves = vi.fn(async () => ({
     ids: ["known"],
     images: 1,
+    pixels: [{ mimeType: "image/png", data: "AA==" }],
     message: "Pixels are available.",
   }));
   const createContext = (canUseVision: boolean) =>
@@ -238,6 +239,79 @@ it("gates image description with the current model's vision capability", async (
     images: 1,
   });
   expect(describeSaves).toHaveBeenCalledExactlyOnceWith({ ids: ["known"] });
+  expect(
+    available?.takeImages?.({
+      ids: ["known"],
+      images: 1,
+      pixels: [{ mimeType: "image/png", data: "AA==" }],
+      message: "Pixels are available.",
+    }),
+  ).toEqual({
+    images: [{ mimeType: "image/png", data: "AA==" }],
+    note: "Pixels are available.",
+  });
+  expect(
+    available?.toModelOutput?.({
+      toolCallId: "describe-1",
+      input: { ids: ["known"] },
+      output: {
+        ids: ["known"],
+        images: 1,
+        pixels: [{ mimeType: "image/png", data: "AA==" }],
+        message: "Pixels are available.",
+      },
+    }),
+  ).toEqual({
+    type: "text",
+    value: "Pixels are available.",
+  });
+});
+
+it("queries structured filters and registers the matches", async () => {
+  const queryLibrary = vi.fn(async () => ({
+    total: 2,
+    saves: [
+      {
+        id: "flagged",
+        title: "Flagged Save",
+        source: "twitter" as const,
+        url: "https://example.com/flagged",
+        author: null,
+        notes: null,
+        description: null,
+      },
+    ],
+  }));
+  const context = libraryContext(
+    {
+      scope: {},
+      signal: new AbortController().signal,
+      onActivity: vi.fn(),
+      onSources: vi.fn(),
+    },
+    { ...dependencies, queryLibrary },
+  );
+  const query = {
+    combinator: "and" as const,
+    rules: [
+      {
+        field: "sensitiveContent" as const,
+        operator: "eq" as const,
+        value: "likely-sensitive",
+      },
+    ],
+  };
+  await expect(
+    context.tools
+      .find((tool) => tool.name === "queryLibrary")
+      ?.execute({ query }),
+  ).resolves.toEqual({
+    total: 2,
+    saves: [expect.objectContaining({ id: "flagged", reference: "#save-1" })],
+    note: "Showing 1 of 2. Refine the filter or raise the limit.",
+  });
+  expect(queryLibrary).toHaveBeenCalledExactlyOnceWith({ query }, {});
+  expect(context.sources().map((source) => source.id)).toEqual(["flagged"]);
 });
 
 it("names the filters that emptied a search", () => {

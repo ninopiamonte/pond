@@ -1,4 +1,5 @@
 import { saves, tags } from "@pond/schema/db";
+import type { Query } from "@pond/schema/filters";
 import { tagsEmpty } from "@pond/schema/filters/fields";
 import { FIELD_IDS } from "@pond/schema/filters/meta";
 import {
@@ -16,6 +17,7 @@ import { z } from "zod";
 import { IPC } from "../../../shared/constants";
 import { getDb } from "../../db";
 import { broadcast } from "../../lib/broadcast";
+import { queryActiveLibraryPage } from "../active-library-query";
 import { folderIdsForSave, listFolders } from "../folders";
 import {
   type LibraryRetrievalScope,
@@ -96,6 +98,14 @@ export const applyFilterInput = z.object({
   query: filterGroup,
 });
 
+export const queryLibraryInput = z.object({
+  query: filterGroup.describe(
+    "Structured Library filter. Use it for fields searchLibrary cannot express, especially sensitiveContent: eq likely-sensitive, possible-sensitive, not-sensitive, or not-checked.",
+  ),
+  limit: z.number().int().min(1).max(100).optional(),
+  sortDir: z.enum(["asc", "desc"]).optional(),
+});
+
 export const setOverlayInput = z.object({
   semanticQuery: z.string().nullable().optional(),
   visualSaveId: z.string().nullable().optional(),
@@ -140,6 +150,14 @@ const GrepRowsSchema = z.array(
 
 export const toolDependencies = {
   retrieveLibrary,
+  async countSaves() {
+    const db = await getDb();
+    const [row] = await db
+      .select({ n: count() })
+      .from(saves)
+      .where(isNull(saves.deletedAt));
+    return Number(row?.n ?? 0);
+  },
   async readRows(condition: SQL | undefined) {
     const db = await getDb();
     return await db
@@ -201,7 +219,10 @@ export async function searchLibrary(
       ? { ...input, limit: 40 }
       : input;
   const result = await deps.retrieveLibrary(boundedInput, scope);
-  return { saves: result.saves };
+  const total = await deps.countSaves?.();
+  return total === undefined
+    ? { saves: result.saves }
+    : { saves: result.saves, total };
 }
 
 async function sliceTokens(text: string, offset = 0, limit = 2000) {
@@ -408,6 +429,36 @@ export async function libraryOverview() {
   };
 }
 
+export async function queryLibrary(
+  input: z.infer<typeof queryLibraryInput>,
+  scope: LibraryScope = {},
+) {
+  const limit = input.limit ?? 24;
+  const query: Query = scope.filter
+    ? { combinator: "and", rules: [scope.filter, input.query] }
+    : input.query;
+  const page = await queryActiveLibraryPage({
+    query,
+    limit,
+    sortKey: "savedAt",
+    sortDir: input.sortDir ?? "desc",
+    ...(scope.folderId ? { scope: { folderIds: [scope.folderId] } } : {}),
+  });
+  if (!page.ids.length) return { total: page.total, saves: [] };
+  const result = await retrieveLibrary(
+    { limit: page.ids.length },
+    { saveIds: page.ids },
+  );
+  const byId = new Map(result.saves.map((save) => [save.id, save]));
+  return {
+    total: page.total,
+    saves: page.ids.flatMap((id) => {
+      const save = byId.get(id);
+      return save ? [save] : [];
+    }),
+  };
+}
+
 export async function applyFilter(
   input: z.infer<typeof applyFilterInput>,
   emit = broadcast,
@@ -457,6 +508,7 @@ export async function describeSaves(input: z.infer<typeof describeSavesInput>) {
   return {
     ids: input.ids,
     images: images.length,
+    pixels: images,
     message:
       "Pixels for these Saves are in this turn. Propose titles and tags with proposeChanges.",
   };

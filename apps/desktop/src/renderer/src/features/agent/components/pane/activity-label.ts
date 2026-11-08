@@ -98,5 +98,6 @@ export function currentActivityLabel(
   }
   if (activity === "writing") return activities.writing;
   const last = steps.findLast((step) => step.status === "complete");
-  return (last && copy.get(last.label)?.after) ?? activities[activity];
+  const after = (last && copy.get(last.label)?.after) ?? activities[activity];
+  return last?.summary ? `${after} · ${last.summary}` : after;
 }

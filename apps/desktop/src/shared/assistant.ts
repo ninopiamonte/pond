@@ -230,7 +230,7 @@ export const ASSISTANT_MODELS = [
     needsKey: true,
     setupUrl: "https://opencode.ai/docs/go",
     quality: "custom",
-    capabilities: text,
+    capabilities: chat,
   },
   {
     id: "openrouter",
@@ -438,6 +438,8 @@ export const assistantToolStep = z.object({
   id: z.string(),
   label: z.string(),
   detail: z.string().optional(),
+  /** A short result count shown after the tool completes. */
+  summary: z.string().optional(),
   status: z.enum(["running", "complete", "error", "stopped"]),
   elapsedMs: z.number().optional(),
 });

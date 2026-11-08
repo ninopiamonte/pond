@@ -102,6 +102,12 @@ describe("modelsFromProviderResponse", () => {
           modalities: { input: ["text"] },
           capabilities: { tools: { supported: true } },
         },
+        {
+          id: "deepseek-v4.1-flash",
+          name: "DeepSeek V4.1 Flash",
+          modalities: { input: ["text", "image/jpeg", "image/png"] },
+          capabilities: { tools: { supported: true } },
+        },
       ],
     });
     expect(models.find((model) => model.id === "gemini-4-argon")).toMatchObject(
@@ -120,6 +126,16 @@ describe("modelsFromProviderResponse", () => {
       modelCapabilities: {
         text: true,
         vision: false,
+        audio: false,
+        tools: true,
+      },
+    });
+    expect(
+      models.find((model) => model.id === "deepseek-v4.1-flash"),
+    ).toMatchObject({
+      modelCapabilities: {
+        text: true,
+        vision: true,
         audio: false,
         tools: true,
       },

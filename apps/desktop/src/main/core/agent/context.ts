@@ -37,12 +37,15 @@ import {
   libraryOverviewInput,
   openSave,
   openSaveInput,
+  queryLibrary,
+  queryLibraryInput,
   readSave,
   readSaveInput,
   searchLibrary,
   searchLibraryInput,
   setOverlay,
   setOverlayInput,
+  toolDependencies,
 } from "./tools";
 
 export const contextDependencies = {
@@ -51,6 +54,7 @@ export const contextDependencies = {
   listFolders,
   searchLibrary,
   readSave,
+  queryLibrary,
   grepLibrary,
   libraryOverview,
   applyFilter,
@@ -59,6 +63,7 @@ export const contextDependencies = {
   openSave,
   describeSaves,
   findDuplicateSaves,
+  countSaves: toolDependencies.countSaves,
 };
 
 /** Small models fill every optional filter with a guess, so an empty result names the filters to drop. */
@@ -190,6 +195,26 @@ export function libraryContext(
       },
     },
     {
+      name: "queryLibrary",
+      description:
+        "Return Saves matching a structured Library filter. Use this for fields searchLibrary cannot express, especially sensitiveContent with values likely-sensitive, possible-sensitive, not-sensitive, or not-checked, and for rating, source, tag, folder, or date filters. Returns Save IDs you can pass to proposeChanges and showSaves.",
+      schema: queryLibraryInput,
+      execute: async (args) => {
+        input.signal.throwIfAborted();
+        input.onActivity("searching");
+        const parsed = queryLibraryInput.parse(args);
+        const result = await deps.queryLibrary(parsed, input.scope);
+        collect(result.saves);
+        return {
+          total: result.total,
+          saves: result.saves.map(forModel),
+          ...(result.total > result.saves.length && {
+            note: `Showing ${result.saves.length} of ${result.total}. Refine the filter or raise the limit.`,
+          }),
+        };
+      },
+    },
+    {
       name: "readSave",
       description:
         "Read a Save the way Cursor reads a file: caption, OCR, transcript, notes, rating, tags, folders, and media. Use field plus offset and limit for long transcripts.",
@@ -283,6 +308,30 @@ export function libraryContext(
             collect([assistantSource.parse(result.save)]);
         }
         return deps.describeSaves(parsed);
+      },
+      takeImages: (output) => {
+        const parsed = z
+          .object({
+            message: z.string().optional(),
+            pixels: z
+              .array(z.object({ mimeType: z.string(), data: z.string() }))
+              .optional(),
+          })
+          .parse(output ?? {});
+        if (!parsed.pixels?.length) return undefined;
+        return { images: parsed.pixels, note: parsed.message };
+      },
+      toModelOutput: ({ output }) => {
+        const parsed = z
+          .object({
+            error: z.string().optional(),
+            message: z.string().optional(),
+          })
+          .parse(output ?? {});
+        return {
+          type: "text",
+          value: parsed.error ?? parsed.message ?? "Images loaded.",
+        };
       },
     },
     {
@@ -462,7 +511,9 @@ export function libraryContext(
     }),
   );
   return {
-    ...createToolTracker(input.signal, input.onSteps),
+    ...createToolTracker(input.signal, input.onSteps, {
+      countSaves: deps.countSaves,
+    }),
     tools,
     results: () => results,
     sources: () => [...sources.values()],

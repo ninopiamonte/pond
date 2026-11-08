@@ -109,6 +109,42 @@ it("omits unsupported Fast and provider-default Reasoning options", async () => 
   expect(model.doStreamCalls[0]?.providerOptions).toBeUndefined();
 });
 
+it("passes images from a tool to the next model step", async () => {
+  const model = scriptedModel(
+    toolCallChunks("inspect-1", "inspect", { ids: ["a"] }),
+    textChunks("Seen."),
+  );
+  await complete({
+    ...request(model),
+    tools: [
+      {
+        name: "inspect",
+        description: "Inspect",
+        schema: z.looseObject({ ids: z.array(z.string()) }),
+        execute: async () => ({
+          message: "Pixels",
+          pixels: [{ mimeType: "image/png", data: "AA==" }],
+        }),
+        takeImages: (output) => {
+          const parsed = z
+            .object({
+              message: z.string().optional(),
+              pixels: z.array(
+                z.object({ mimeType: z.string(), data: z.string() }),
+              ),
+            })
+            .parse(output);
+          return { images: parsed.pixels, note: parsed.message };
+        },
+      },
+    ],
+  });
+  const second = JSON.stringify(model.doStreamCalls[1]?.prompt);
+  expect(second).toContain('"type":"file"');
+  expect(second).toContain('"mediaType":"image/png"');
+  expect(second).toContain("AA==");
+});
+
 it("runs a local Assistant stream inside the interactive runtime lease", async () => {
   const model = textModel("Configured");
   const requests: Array<{

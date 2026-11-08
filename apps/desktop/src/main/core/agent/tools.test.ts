@@ -43,6 +43,7 @@ const mock = {
 };
 const deps = {
   ...toolDependencies,
+  countSaves: async () => 0,
   retrieveLibrary: mock.retrieve,
   readRows: async (condition: SQL | undefined) => {
     mock.where(condition);
