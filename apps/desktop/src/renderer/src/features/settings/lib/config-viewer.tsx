@@ -193,45 +193,6 @@ export const viewerSection = defineCustomSection({
       title: "Video",
       items: [
         {
-          control: "select",
-          key: "videoPostView",
-          title: "Default X Video View",
-          description:
-            "Open video posts as the live card, or keep the saved screenshot.",
-          keywords: ["twitter", "x", "video", "post", "screenshot", "stream"],
-          options: [
-            { value: "live", label: "Live Post" },
-            { value: "screenshot", label: "Screenshot" },
-          ],
-        },
-        {
-          control: "switch",
-          key: "twitterLiveImages",
-          title: "Live Card for Images",
-          description:
-            "Open image posts as the live card instead of the screenshot.",
-          keywords: ["twitter", "x", "post", "image", "photo", "live"],
-        },
-        {
-          control: "switch",
-          key: "twitterLiveText",
-          title: "Live Card for Text Posts",
-          description:
-            "Open text posts as the live card instead of the screenshot.",
-          keywords: ["twitter", "x", "post", "text", "tweet", "live"],
-        },
-        {
-          control: "range",
-          key: "twitterPostWidth",
-          title: "X Video Post Width",
-          description: "Drag the card's handle to adjust it too.",
-          keywords: ["twitter", "x", "video", "post", "width", "resize"],
-          min: TWITTER_POST_WIDTH.min,
-          max: TWITTER_POST_WIDTH.max,
-          step: 25,
-          suffix: "px",
-        },
-        {
           control: "switch",
           key: "autoplayVideo",
           title: "Autoplay Videos",
@@ -265,6 +226,50 @@ export const viewerSection = defineCustomSection({
             { value: "volume", label: "Change Volume" },
             { value: "none", label: "Do Nothing" },
           ],
+        },
+      ],
+    }),
+    group.prefs("viewer", {
+      title: "X Posts",
+      items: [
+        {
+          control: "select",
+          key: "videoPostView",
+          title: "Default View",
+          description:
+            "Open video posts as the live card, or keep the saved screenshot.",
+          keywords: ["twitter", "x", "video", "post", "screenshot", "stream"],
+          options: [
+            { value: "live", label: "Live Post" },
+            { value: "screenshot", label: "Screenshot" },
+          ],
+        },
+        {
+          control: "switch",
+          key: "twitterLiveImages",
+          title: "Live Card for Images",
+          description:
+            "Open image posts as the live card instead of the screenshot.",
+          keywords: ["twitter", "x", "post", "image", "photo", "live"],
+        },
+        {
+          control: "switch",
+          key: "twitterLiveText",
+          title: "Live Card for Text Posts",
+          description:
+            "Open text posts as the live card instead of the screenshot.",
+          keywords: ["twitter", "x", "post", "text", "tweet", "live"],
+        },
+        {
+          control: "range",
+          key: "twitterPostWidth",
+          title: "Post Width",
+          description: "Drag the card's handle to adjust it too.",
+          keywords: ["twitter", "x", "video", "post", "width", "resize"],
+          min: TWITTER_POST_WIDTH.min,
+          max: TWITTER_POST_WIDTH.max,
+          step: 25,
+          suffix: "px",
         },
       ],
     }),
