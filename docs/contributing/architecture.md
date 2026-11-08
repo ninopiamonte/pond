@@ -50,6 +50,8 @@ Provider model discovery is main-owned. Cloud metadata comes from the public Ver
 
 Use [CONTEXT.md](../../CONTEXT.md) for domain terminology and [code standards](code-standards.md) for naming, imports, types, and tests.
 
+mymind connects through a read-only API key. `main/core/mymind` owns the client, credentials, import state, and new-save import. Credentials stay in the local secret store. Each Account keeps its first connection time, completed date range, and mymind-to-Save IDs in `mymind/<account-id>.json` inside the Library. Reconnect retains this state. Scheduled and manual fetches only import items created after the first connection; older items use the existing export import. Imported Saves retain their content Source and use the mymind Account as their import owner. Capture selects a browser session for the content Source. The renderer uses the existing Sources controls with a key form and an export action.
+
 ## Changes by example
 
 Subscription providers (`codex`, `claude-code`) use `cli-language-model` as an AI SDK V4 adapter. `cli-runtime` owns executable discovery, inherited provider credential and routing removal, subscription sign-in and required-capability checks, bounded process output, timeouts, and cancellation of the process group. Each step runs in a temporary directory with CLI tools, MCP, and user or project customizations disabled. Codex receives an isolated home with a narrow link to its existing file-backed subscription credential and a generated model catalog whose effective metadata is checked for an empty native-tool surface. Keyring-backed Codex sign-ins are rejected during connection because their credential identity is bound to the canonical Codex home, which cannot also provide the isolated customization boundary. Codex can still describe its bundled system skills, but the isolated home and empty tool surface prevent those descriptions from reading files or executing capabilities. Claude Code still applies organization-managed policy hooks in safe mode; bare mode cannot replace it because bare mode does not read subscription OAuth or keychain credentials. Structured CLI output becomes ordinary SDK tool calls; the existing Pond tool loop owns execution and review. Settings stores connection flags, never CLI tokens. The default CLI model is offered without invented pricing or model metadata. Text and Library tools are supported; binary attachments require another provider.
@@ -127,6 +129,18 @@ the lease token plus cancellation fence as a compare-and-set guard. Source
 budgets, breaker state, generation state, and attempt history are durable.
 Downloads, the sidebar, and the tray project that shared state through typed
 queries. They never infer queue truth from renderer activity.
+
+Retry batches can contain failed Saves and Saves that are still ingesting.
+A failed Save stays failed until a worker claims its next task. The orphan
+sweep preserves tasks in active and paused retry batches.
+
+The extension refreshes existing GitHub, Twitter, and YouTube Account sessions
+when it starts and when the browser changes their session cookies. Main matches
+the session to an existing Account before it copies cookies. A matching session
+can retry that Account's downloads that need authentication. Automatic recovery
+preserves paused and cancelled work. During an app session, it retries each Save
+once for each set of session cookies. An explicit connection or Retry action can
+retry again.
 
 The main process remains the sole database settlement authority. A small
 `utilityProcess` pool runs validated Node-compatible image processing, image

@@ -30,6 +30,11 @@ export interface AccountQueryInputs {
     accountId: string;
     behavior: "tag" | "trash";
   };
+  "accounts.connectMymind": {
+    kid: string;
+    secret: string;
+    accountId?: string;
+  };
   "accounts.blueskySession": { accountId: string };
   "accounts.blueskySignIn": { accountId: string };
   "accounts.blueskySignOut": { accountId: string };
@@ -70,6 +75,7 @@ export interface AccountQueryResults {
     reason?: "running" | "unsupported";
   };
   "accounts.setRemovedBehavior": OkResult;
+  "accounts.connectMymind": OkResult<{ account: ConnectedAccount }>;
   /** Whether Pond's bsky.app page is signed in as this Account, which Bookmarks need and likes don't. */
   "accounts.blueskySession": OkResult<{
     signedIn: boolean;
