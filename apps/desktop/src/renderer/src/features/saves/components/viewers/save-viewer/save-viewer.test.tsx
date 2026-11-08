@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pool } from "@/features/saves/state/pool";
 import { resultNavigation } from "@/features/saves/state/result-navigation";
 import type { Save, SaveFile } from "@/features/saves/types";
+import { savePrefsSection } from "@/shared/state/prefs";
 import { SaveViewer } from ".";
 
 function file(path: string, kind: string, mimeType: string): SaveFile {
@@ -107,7 +108,7 @@ describe("SaveViewer", () => {
   let host: HTMLDivElement;
   let root: Root;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -136,6 +137,10 @@ describe("SaveViewer", () => {
       openSaveFile: async () => ({ ok: true }),
       query: async () => PrefsSchema.parse({}),
       tx: async () => ({ ok: true }),
+    });
+    await savePrefsSection("viewer", {
+      twitterLiveImages: false,
+      twitterLiveText: false,
     });
     host = document.createElement("div");
     document.body.append(host);
@@ -270,6 +275,83 @@ describe("SaveViewer", () => {
     expect(video?.getAttribute("src")).toBe(LIVE_VIDEO_URL);
     expect(video?.getAttribute("poster")).toContain("poster-1.jpg");
     expect(video?.autoplay).toBe(true);
+  });
+
+  it("keeps image posts on the screenshot by default", async () => {
+    const screenshot = file(
+      "tweet-light.png",
+      "tweet_screenshot_light",
+      "image/png",
+    );
+    const raw = liveTwitterRawJson();
+    raw.capture.media = [
+      {
+        url: "https://pbs.twimg.com/media/photo.jpg?name=orig",
+        type: "image",
+        width: 1200,
+        height: 800,
+      },
+    ];
+    const save: Save = {
+      ...mixedSave([screenshot]),
+      id: "twitter-image-default",
+      source: "twitter",
+      mediaType: "image",
+      mediaUrl: "https://pbs.twimg.com/media/photo.jpg?name=orig",
+      rawJson: raw,
+    };
+    pool.upsert(save);
+
+    await act(async () => root.render(<SaveViewer save={save} />));
+
+    expect(host.textContent).not.toContain("@br1dgetqueen");
+    expect(host.querySelector('img[alt="Mixed viewer"]')).not.toBeNull();
+  });
+
+  it("opens image posts as the live card when enabled", async () => {
+    const screenshot = file(
+      "tweet-light.png",
+      "tweet_screenshot_light",
+      "image/png",
+    );
+    const raw = liveTwitterRawJson();
+    raw.capture.media = [
+      {
+        url: "https://pbs.twimg.com/media/photo.jpg?name=orig",
+        type: "image",
+        width: 1200,
+        height: 800,
+      },
+    ];
+    const save: Save = {
+      ...mixedSave([screenshot]),
+      id: "twitter-image-live",
+      source: "twitter",
+      mediaType: "image",
+      mediaUrl: "https://pbs.twimg.com/media/photo.jpg?name=orig",
+      rawJson: raw,
+    };
+    pool.upsert(save);
+    const prefs = PrefsSchema.parse({
+      viewer: { twitterLiveImages: true },
+    });
+    vi.stubGlobal("pond", {
+      ...(window.pond as unknown as Record<string, unknown>),
+      query: async (name: string) =>
+        name === "settings.setPrefs" ? { prefs } : prefs,
+    });
+    await savePrefsSection("viewer", { twitterLiveImages: true });
+
+    await act(async () => root.render(<SaveViewer save={save} />));
+
+    expect(host.textContent).toContain("@br1dgetqueen");
+    expect(host.textContent).toContain("mood");
+    expect(
+      host.querySelector(
+        'img[src="https://pbs.twimg.com/media/photo.jpg?name=orig"]',
+      ),
+    ).not.toBeNull();
+    expect(host.textContent).not.toContain("Streams from X");
   });
 
   it("keeps zoom controls from covering the undownloaded video notice", async () => {

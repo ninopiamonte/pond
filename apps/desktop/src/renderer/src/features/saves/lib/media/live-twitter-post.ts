@@ -12,29 +12,42 @@ export interface LiveTwitterPost {
   posterIndex: number | null;
 }
 
+export interface LiveTwitterOptions {
+  /** Open image posts as the live card too. */
+  images?: boolean;
+  /** Open text posts as the live card too. */
+  text?: boolean;
+}
+
 /**
  * Builds the live post only from the full capture. List rows carry `rawSlim`,
  * which drops the author, text, date, and metrics the card needs.
+ *
+ * Videos are live by default. Image and text posts opt in from Settings.
  */
-export function liveTwitterPost(save: Save): LiveTwitterPost | null {
+export function liveTwitterPost(
+  save: Save,
+  options: LiveTwitterOptions = {},
+): LiveTwitterPost | null {
   if (save.source !== "twitter" || hasVideoFile(save)) return null;
   const capture = save.rawJson?.capture;
   if (!capture?.author?.handle) return null;
 
   const built = buildTweetCardData(capture);
-  if (!built?.media) return null;
+  if (!built) return null;
 
   const data: TweetCardData = {
     ...built,
     author: { ...built.author },
-    media: built.media.map((media) => ({ ...media })),
   };
+  if (built.media) data.media = built.media.map((media) => ({ ...media }));
 
   const avatarUrl = pickAuthorAvatarUrl(save);
   if (avatarUrl) data.author.avatarUrl = avatarUrl;
 
-  const videos = data.media?.filter((media) => media.type === "video") ?? [];
-  if (videos.length === 0) return null;
+  const media = data.media ?? [];
+  const videos = media.filter((item) => item.type === "video");
+  const images = media.filter((item) => item.type === "image");
 
   const fallbackUrl = isPlayableVideoUrl(save.mediaUrl) ? save.mediaUrl : null;
   if (
@@ -46,14 +59,29 @@ export function liveTwitterPost(save: Save): LiveTwitterPost | null {
     if (only) only.url = fallbackUrl;
   }
 
-  if (!videos.some((media) => isPlayableVideoUrl(media.url))) return null;
+  const hasPlayableVideo = videos.some((item) => isPlayableVideoUrl(item.url));
+  const hasImages = images.length > 0;
+  const hasText = Boolean(
+    data.text || data.card || data.quoted || data.replyTo,
+  );
+
+  if (!hasPlayableVideo) {
+    if (videos.length > 0) return null;
+    if (hasImages) {
+      if (!options.images) return null;
+    } else if (hasText) {
+      if (!options.text) return null;
+    } else {
+      return null;
+    }
+  }
 
   const posters = save.files.filter((file) => file.kind === POSTER_KIND);
   let videoIndex = 0;
-  for (const media of data.media ?? []) {
-    if (media.type !== "video") continue;
+  for (const item of data.media ?? []) {
+    if (item.type !== "video") continue;
     const poster = posters[videoIndex] ?? posters[0];
-    if (poster) media.posterUrl = buildPondUrl(save.id, poster);
+    if (poster) item.posterUrl = buildPondUrl(save.id, poster);
     videoIndex += 1;
   }
 

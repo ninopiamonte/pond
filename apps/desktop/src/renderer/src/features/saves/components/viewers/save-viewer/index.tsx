@@ -24,7 +24,10 @@ import {
   chaptersForSave,
 } from "@/features/saves/lib/media/chapters-vtt";
 import { liveTwitterPost } from "@/features/saves/lib/media/live-twitter-post";
-import { needsVideoDownload } from "@/features/saves/lib/media/video-download";
+import {
+  hasVideoFile,
+  needsVideoDownload,
+} from "@/features/saves/lib/media/video-download";
 import {
   buildViewerItems,
   type ViewerItem,
@@ -127,7 +130,12 @@ export function SaveViewer({
   const theme = useResolvedTheme();
   const shortcuts = useShortcutBindings();
   const [viewerPrefs, , viewerPrefsLoaded] = usePrefs("viewer");
-  const live = useMemo(() => liveTwitterPost(save), [save]);
+  const liveImages = viewerPrefs.twitterLiveImages;
+  const liveText = viewerPrefs.twitterLiveText;
+  const live = useMemo(
+    () => liveTwitterPost(save, { images: liveImages, text: liveText }),
+    [save, liveImages, liveText],
+  );
   const liveKey = `${save.id}:${viewerPrefs.videoPostView}`;
   const [failedLiveKey, setFailedLiveKey] = useState<string | null>(null);
   const liveView =
@@ -140,13 +148,17 @@ export function SaveViewer({
     const capturedVideo = save.rawJson?.capture?.media?.some(
       (media) => media.type === "video",
     );
+    const wantsMore =
+      (liveImages || liveText) &&
+      save.source === "twitter" &&
+      !hasVideoFile(save);
     if (
       save.source === "twitter" &&
-      (needsVideoDownload(save) || capturedVideo)
+      (needsVideoDownload(save) || capturedVideo || wantsMore)
     ) {
       void ensureRawJson(save.id);
     }
-  }, [save]);
+  }, [save, liveImages, liveText]);
 
   const items = useMemo(() => buildViewerItems(save, { theme }), [save, theme]);
   const chapters = useMemo(

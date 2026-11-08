@@ -197,12 +197,28 @@ export const viewerSection = defineCustomSection({
           key: "videoPostView",
           title: "Default X Video View",
           description:
-            "Open the post with its video, or keep the saved screenshot.",
+            "Open video posts as the live card, or keep the saved screenshot.",
           keywords: ["twitter", "x", "video", "post", "screenshot", "stream"],
           options: [
             { value: "live", label: "Live Post" },
             { value: "screenshot", label: "Screenshot" },
           ],
+        },
+        {
+          control: "switch",
+          key: "twitterLiveImages",
+          title: "Live Card for Images",
+          description:
+            "Open image posts as the live card instead of the screenshot.",
+          keywords: ["twitter", "x", "post", "image", "photo", "live"],
+        },
+        {
+          control: "switch",
+          key: "twitterLiveText",
+          title: "Live Card for Text Posts",
+          description:
+            "Open text posts as the live card instead of the screenshot.",
+          keywords: ["twitter", "x", "post", "text", "tweet", "live"],
         },
         {
           control: "range",

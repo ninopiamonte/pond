@@ -37,6 +37,8 @@ export const ViewerPrefsSchema = z.object({
   gifAutoplay: z.boolean().catch(true),
   autoplayVideo: z.boolean().catch(true),
   videoPostView: z.enum(["live", "screenshot"]).catch("live"),
+  twitterLiveImages: z.boolean().catch(false),
+  twitterLiveText: z.boolean().catch(false),
   twitterPostWidth: z
     .number()
     .int()

@@ -122,4 +122,48 @@ describe("liveTwitterPost", () => {
 
     expect(liveTwitterPost(save)).toBeNull();
   });
+
+  it("keeps image posts on the screenshot by default", () => {
+    const image = "https://pbs.twimg.com/media/photo.jpg?name=orig";
+    const raw = capture();
+    raw.capture.media = [
+      { url: image, type: "image", width: 1200, height: 800 },
+    ];
+    const save = twitterSave({
+      mediaType: "image",
+      mediaUrl: image,
+      files: [file("photo.jpg", "image", "image/jpeg")],
+      rawJson: raw,
+    });
+
+    expect(liveTwitterPost(save)).toBeNull();
+    expect(liveTwitterPost(save, { images: true })?.data.media).toEqual([
+      { url: image, type: "image", width: 1200, height: 800 },
+    ]);
+  });
+
+  it("keeps text posts on the screenshot unless text cards are enabled", () => {
+    const raw = capture();
+    raw.capture.media = [];
+    raw.capture.description = "just words https://t.co/x";
+    const save = twitterSave({
+      mediaType: null,
+      mediaUrl: null,
+      files: [],
+      rawJson: raw,
+    });
+
+    expect(liveTwitterPost(save, { images: true })).toBeNull();
+    expect(liveTwitterPost(save, { text: true })?.data.text).toBe("just words");
+  });
+
+  it("keeps poster-only videos on the screenshot", () => {
+    const save = twitterSave({
+      mediaUrl: POSTER,
+      rawJson: capture(POSTER),
+    });
+
+    expect(liveTwitterPost(save)).toBeNull();
+    expect(liveTwitterPost(save, { images: true, text: true })).toBeNull();
+  });
 });
