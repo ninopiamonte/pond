@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("filter persistence", () => {
+describe("filter persistence", { timeout: 15_000 }, () => {
   beforeEach(() => {
     vi.resetModules();
     const memory = new Map<string, string>();

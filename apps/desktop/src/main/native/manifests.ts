@@ -28,6 +28,7 @@ const CHROMIUM_NMH_DIRS = [
   "Library/Application Support/Vivaldi/NativeMessagingHosts",
   "Library/Application Support/Yab/Chromium/NativeMessagingHosts",
   "Library/Application Support/Yab/NativeMessagingHosts",
+  "Library/Application Support/net.imput.helium/NativeMessagingHosts",
 ] as const;
 
 const FIREFOX_NMH_TARGETS = [
@@ -77,6 +78,7 @@ const LINUX_CHROMIUM_CONFIG_DIRS = [
   "microsoft-edge-beta",
   "microsoft-edge-dev",
   "vivaldi",
+  "net.imput.helium",
 ] as const;
 
 function linuxConfigHome(
