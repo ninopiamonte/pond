@@ -114,12 +114,47 @@ describe("liveTwitterPost", () => {
     expect(liveTwitterPost(save)?.data.media?.[0]?.url).toBe(MP4);
   });
 
-  it("stays on the screenshot when no MP4 is saved", () => {
+  it("keeps the live card when only the poster is saved", () => {
     const save = twitterSave({
       mediaUrl: POSTER,
       rawJson: capture(POSTER),
     });
 
-    expect(liveTwitterPost(save)).toBeNull();
+    const live = liveTwitterPost(save);
+
+    expect(live?.data.media?.[0]?.url).toBe(POSTER);
+    expect(live?.data.media?.[0]?.posterUrl).toContain(
+      "pond://live-post/poster-1.jpg",
+    );
+  });
+
+  it("keeps the live card for an image post", () => {
+    const raw = capture();
+    raw.capture.media = [
+      {
+        url: "https://pbs.twimg.com/media/photo.jpg?name=orig",
+        type: "image",
+        width: 1200,
+        height: 800,
+      },
+    ];
+    const save = twitterSave({
+      mediaType: "image",
+      mediaUrl: "https://pbs.twimg.com/media/photo.jpg?name=orig",
+      files: [file("photo.jpg", "image", "image/jpeg")],
+      rawJson: raw,
+    });
+
+    const live = liveTwitterPost(save);
+
+    expect(live?.data.media).toEqual([
+      {
+        url: "https://pbs.twimg.com/media/photo.jpg?name=orig",
+        type: "image",
+        width: 1200,
+        height: 800,
+      },
+    ]);
+    expect(live?.posterIndex).toBeNull();
   });
 });

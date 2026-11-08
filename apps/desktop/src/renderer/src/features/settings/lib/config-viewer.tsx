@@ -195,10 +195,18 @@ export const viewerSection = defineCustomSection({
         {
           control: "select",
           key: "videoPostView",
-          title: "Default X Video View",
-          description:
-            "Open the post with its video, or keep the saved screenshot.",
-          keywords: ["twitter", "x", "video", "post", "screenshot", "stream"],
+          title: "Default X Post View",
+          description: "Open the live post, or keep the saved screenshot.",
+          keywords: [
+            "twitter",
+            "x",
+            "post",
+            "tweet",
+            "image",
+            "text",
+            "screenshot",
+            "stream",
+          ],
           options: [
             { value: "live", label: "Live Post" },
             { value: "screenshot", label: "Screenshot" },

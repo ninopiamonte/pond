@@ -272,6 +272,44 @@ describe("SaveViewer", () => {
     expect(video?.autoplay).toBe(true);
   });
 
+  it("opens an image post as a live post instead of a screenshot", async () => {
+    const screenshot = file(
+      "tweet-light.png",
+      "tweet_screenshot_light",
+      "image/png",
+    );
+    const image = file("photo.jpg", "image", "image/jpeg");
+    const raw = liveTwitterRawJson();
+    raw.capture.media = [
+      {
+        url: "https://pbs.twimg.com/media/photo.jpg?name=orig",
+        type: "image",
+        width: 1200,
+        height: 800,
+      },
+    ];
+    const save: Save = {
+      ...mixedSave([screenshot, image]),
+      id: "twitter-image-live",
+      source: "twitter",
+      mediaType: "image",
+      mediaUrl: "https://pbs.twimg.com/media/photo.jpg?name=orig",
+      rawJson: raw,
+    };
+    pool.upsert(save);
+
+    await act(async () => root.render(<SaveViewer save={save} />));
+
+    expect(host.textContent).toContain("@br1dgetqueen");
+    expect(host.textContent).toContain("mood");
+    expect(
+      host.querySelector(
+        'img[src="https://pbs.twimg.com/media/photo.jpg?name=orig"]',
+      ),
+    ).not.toBeNull();
+    expect(host.textContent).not.toContain("Streams from X");
+  });
+
   it("keeps zoom controls from covering the undownloaded video notice", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});

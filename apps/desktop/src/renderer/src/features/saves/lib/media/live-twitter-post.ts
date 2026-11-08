@@ -22,20 +22,26 @@ export function liveTwitterPost(save: Save): LiveTwitterPost | null {
   if (!capture?.author?.handle) return null;
 
   const built = buildTweetCardData(capture);
-  if (!built?.media) return null;
+  if (!built) return null;
+  if (
+    !built.text &&
+    !built.media?.length &&
+    !built.card &&
+    !built.quoted &&
+    !built.replyTo
+  )
+    return null;
 
   const data: TweetCardData = {
     ...built,
     author: { ...built.author },
-    media: built.media.map((media) => ({ ...media })),
   };
+  if (built.media) data.media = built.media.map((media) => ({ ...media }));
 
   const avatarUrl = pickAuthorAvatarUrl(save);
   if (avatarUrl) data.author.avatarUrl = avatarUrl;
 
   const videos = data.media?.filter((media) => media.type === "video") ?? [];
-  if (videos.length === 0) return null;
-
   const fallbackUrl = isPlayableVideoUrl(save.mediaUrl) ? save.mediaUrl : null;
   if (
     videos.length === 1 &&
@@ -45,8 +51,6 @@ export function liveTwitterPost(save: Save): LiveTwitterPost | null {
     const only = videos[0];
     if (only) only.url = fallbackUrl;
   }
-
-  if (!videos.some((media) => isPlayableVideoUrl(media.url))) return null;
 
   const posters = save.files.filter((file) => file.kind === POSTER_KIND);
   let videoIndex = 0;

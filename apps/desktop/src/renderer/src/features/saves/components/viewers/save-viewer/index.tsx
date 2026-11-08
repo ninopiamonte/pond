@@ -24,7 +24,10 @@ import {
   chaptersForSave,
 } from "@/features/saves/lib/media/chapters-vtt";
 import { liveTwitterPost } from "@/features/saves/lib/media/live-twitter-post";
-import { needsVideoDownload } from "@/features/saves/lib/media/video-download";
+import {
+  hasVideoFile,
+  needsVideoDownload,
+} from "@/features/saves/lib/media/video-download";
 import {
   buildViewerItems,
   type ViewerItem,
@@ -137,13 +140,7 @@ export function SaveViewer({
     failedLiveKey !== liveKey;
 
   useEffect(() => {
-    const capturedVideo = save.rawJson?.capture?.media?.some(
-      (media) => media.type === "video",
-    );
-    if (
-      save.source === "twitter" &&
-      (needsVideoDownload(save) || capturedVideo)
-    ) {
+    if (save.source === "twitter" && !hasVideoFile(save)) {
       void ensureRawJson(save.id);
     }
   }, [save]);
