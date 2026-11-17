@@ -1,16 +1,8 @@
 import { Button, Settings } from "@pond/ui";
 import { UPDATES_ENABLED } from "@shared/build-flags";
-import { useState } from "react";
-import { z } from "zod";
-import { loadAppInfo } from "@/shared/lib/app-info";
+import { requestUpdateCheck } from "@/features/settings/components/update-dialog/session";
+import { useUpdateDialog } from "@/features/settings/components/update-dialog/use-update-dialog";
 import { whatsNewDialog } from "@/shared/state/whats-new";
-
-const UpdateCheckSchema = z.object({
-  ok: z.boolean(),
-  version: z.string().optional(),
-  reason: z.string().optional(),
-  error: z.string().optional(),
-});
 
 /** Explains why this build never updates itself; see `shared/build-flags.ts`. */
 export function UpdatesOffRow() {
@@ -27,37 +19,8 @@ export function UpdatesOffRow() {
 }
 
 export function CheckNowRow() {
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  async function checkNow() {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const [info, raw] = await Promise.all([
-        loadAppInfo(),
-        window.pond.query("updates.checkNow", {}),
-      ]);
-      const result = UpdateCheckSchema.parse(raw);
-      if (!result.ok) {
-        setMessage(
-          result.reason === "dev_build"
-            ? "Updates are only available in packaged builds."
-            : result.reason === "disabled"
-              ? "Updates are turned off in this build."
-              : (result.error ?? "Could not check for updates."),
-        );
-        return;
-      }
-      if (!result.version || result.version === info.version) {
-        setMessage(`You're on the latest version (${info.version}).`);
-        return;
-      }
-      setMessage(`Pond ${result.version} is available.`);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const dialog = useUpdateDialog();
+  const checking = dialog.open && dialog.view?.kind === "checking";
 
   return (
     <>
@@ -65,21 +28,15 @@ export function CheckNowRow() {
         <Settings.ItemTitle>Check for Updates</Settings.ItemTitle>
         <Settings.ItemDescription>
           Look for a newer build.
-          {message ? (
-            <>
-              <br />
-              <span>{message}</span>
-            </>
-          ) : null}
         </Settings.ItemDescription>
       </Settings.ItemDetails>
       <Settings.ItemControl>
         <Button
           size="sm"
           variant="secondary"
-          onClick={() => void checkNow()}
-          disabled={busy}
-          loading={busy}
+          onClick={() => requestUpdateCheck()}
+          disabled={checking}
+          loading={checking}
         >
           Check Now
         </Button>

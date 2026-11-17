@@ -8,6 +8,7 @@ import type {
 } from "@/features/saves/lib/media/units";
 import {
   previewThumbUrlFor,
+  sharperThumbUrlFor,
   thumbUrlFor,
 } from "@/features/saves/lib/media/url";
 import {
@@ -47,7 +48,7 @@ export function CardImage({
     : thumbUrlFor(unit.url, width);
   const qualitySrc = useQualityImage(
     thumbnail,
-    unit.url,
+    sharperThumbUrlFor(unit.url, width),
     viewer.thumbnailQuality === "quality" &&
       (width ?? 0) >= 384 &&
       !unit.requiresGeneratedPreview,
@@ -67,7 +68,7 @@ export function CardImage({
     },
     [onReady, opens, save.id, unit],
   );
-  const ready = useImageReady(src, reportReady);
+  const ready = useImageReady(src, reportReady, onBroken);
   useEffect(() => {
     const image = ready.ref.current;
     if (!animated || !image) return;
@@ -109,7 +110,7 @@ export function CardImage({
         data-fit={viewer.galleryFit}
         data-loaded={!save.blurhash || ready.loaded ? "true" : "false"}
         onLoad={ready.onLoad}
-        onError={onBroken}
+        onError={ready.onError}
       />
     </>
   );
